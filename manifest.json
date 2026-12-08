@@ -1,0 +1,11 @@
+{
+    "name": "CustomRPC",
+    "description": "A custom Rich Presence with app and game presets. Based on Endcord's plugin.",
+    "authors": [
+        {
+            "name": "sy"
+        }
+    ],
+    "main": "index.js",
+    "hash": "1db200e85affd2d4ad863bdad899e177dd20c70efdf67fe89f19f8731844bed1"
+}
