@@ -90,7 +90,9 @@ var customRpc = (()=>{
     var { React, ReactNative, FluxDispatcher } = bunny.metro.common;
     var { TableRow, TableRowGroup, TableSwitchRow, TextInput, Stack, Text } = bunny.metro.common.components;
     var store = vendetta.plugin.storage;
+    var DEFAULT_COVER = "ab67616d0000b273f7f74100d5cc850e01172cbf";
     var SOCKET = "customrpc:standalone";
+    var SLOTS = 5;
     var ASSET_APP = "1108588077900898414";
     var PRESETS = {
         none: [
@@ -102,7 +104,7 @@ var customRpc = (()=>{
         youtube: [
             "YouTube",
             3,
-            "463097721130188830",
+            "",
             "youtube.com"
         ],
         youtubeMusic: [
@@ -113,8 +115,8 @@ var customRpc = (()=>{
         ],
         twitch: [
             "Twitch",
-            3,
-            "802958789555781663",
+            1,
+            "",
             "twitch.tv"
         ],
         kick: [
@@ -126,7 +128,7 @@ var customRpc = (()=>{
         netflix: [
             "Netflix",
             3,
-            "926541425682829352",
+            "",
             "netflix.com"
         ],
         disney: [
@@ -168,7 +170,7 @@ var customRpc = (()=>{
         spotify: [
             "Spotify",
             2,
-            "1458014647193047042",
+            "",
             "spotify.com"
         ],
         appleMusic: [
@@ -237,11 +239,19 @@ var customRpc = (()=>{
             "401518684763717642",
             "leagueoflegends.com"
         ],
+        // No application ID: the one fade's rpc.py has for VRChat belongs to an unrelated app. The device shows the Quest label
         vrchat: [
             "VRChat",
             0,
-            "1498387526501535835",
+            "",
             "vrchat.com",
+            "meta_quest"
+        ],
+        quest: [
+            "Meta Quest",
+            0,
+            "",
+            "meta.com",
             "meta_quest"
         ],
         xbox: [
@@ -257,7 +267,189 @@ var customRpc = (()=>{
             "1470539864909943067",
             "playstation.com",
             "ps5"
+        ],
+        ps4: [
+            "PlayStation 4",
+            0,
+            "1470539864909943067",
+            "playstation.com",
+            "ps4"
         ]
+    };
+    var EXTRA = {
+        xbox: {
+            buttons: [
+                [
+                    "Xbox",
+                    "https://www.xbox.com"
+                ],
+                [
+                    "Store",
+                    "https://www.xbox.com/games/store"
+                ]
+            ]
+        },
+        ps5: {
+            buttons: [
+                [
+                    "PlayStation",
+                    "https://www.playstation.com"
+                ],
+                [
+                    "Store",
+                    "https://store.playstation.com"
+                ]
+            ]
+        },
+        ps4: {
+            buttons: [
+                [
+                    "PlayStation",
+                    "https://www.playstation.com"
+                ],
+                [
+                    "Store",
+                    "https://store.playstation.com"
+                ]
+            ]
+        },
+        youtube: {
+            image: "https://www.youtube.com/s/desktop/6e3eeab2/img/favicon_144x144.png",
+            buttons: [
+                [
+                    "YouTube",
+                    "https://www.youtube.com"
+                ],
+                [
+                    "Trending",
+                    "https://www.youtube.com/feed/trending"
+                ]
+            ]
+        },
+        twitch: {
+            image: "https://static-cdn.jtvnw.net/ttv-boxart/Twitch-285x380.png",
+            buttons: [
+                [
+                    "Twitch",
+                    "https://www.twitch.tv"
+                ],
+                [
+                    "Browse",
+                    "https://www.twitch.tv/directory"
+                ]
+            ]
+        },
+        netflix: {
+            image: "https://assets.nflxext.com/ffe/siteui/common/icons/nficon2016.png",
+            buttons: [
+                [
+                    "Netflix",
+                    "https://www.netflix.com"
+                ],
+                [
+                    "Browse",
+                    "https://www.netflix.com/browse"
+                ]
+            ]
+        },
+        roblox: {
+            buttons: [
+                [
+                    "Roblox",
+                    "https://www.roblox.com"
+                ],
+                [
+                    "Discover",
+                    "https://www.roblox.com/discover"
+                ]
+            ]
+        },
+        minecraft: {
+            buttons: [
+                [
+                    "Minecraft",
+                    "https://www.minecraft.net"
+                ],
+                [
+                    "Marketplace",
+                    "https://www.minecraft.net/en-us/marketplace"
+                ]
+            ]
+        },
+        fortnite: {
+            buttons: [
+                [
+                    "Fortnite",
+                    "https://www.fortnite.com"
+                ],
+                [
+                    "Status",
+                    "https://status.epicgames.com"
+                ]
+            ]
+        },
+        valorant: {
+            buttons: [
+                [
+                    "VALORANT",
+                    "https://playvalorant.com"
+                ],
+                [
+                    "Tracker",
+                    "https://tracker.gg/valorant"
+                ]
+            ]
+        },
+        league: {
+            buttons: [
+                [
+                    "League",
+                    "https://www.leagueoflegends.com"
+                ],
+                [
+                    "Universe",
+                    "https://universe.leagueoflegends.com"
+                ]
+            ]
+        },
+        crunchyroll: {
+            asset: "crunchyroll",
+            buttons: [
+                [
+                    "Watch",
+                    "https://www.crunchyroll.com"
+                ],
+                [
+                    "Browse",
+                    "https://www.crunchyroll.com/videos/popular"
+                ]
+            ]
+        },
+        quest: {
+            image: "https://static.xx.fbcdn.net/rsrc.php/v3/y2/r/y69PlA_drVE.png",
+            buttons: [
+                [
+                    "Meta Quest",
+                    "https://www.meta.com/quest"
+                ],
+                [
+                    "Store",
+                    "https://www.meta.com/quest/experiences"
+                ]
+            ]
+        },
+        vscode: {
+            buttons: [
+                [
+                    "VS Code",
+                    "https://code.visualstudio.com"
+                ],
+                [
+                    "Marketplace",
+                    "https://marketplace.visualstudio.com"
+                ]
+            ]
+        }
     };
     var TYPES = [
         [
@@ -283,52 +475,6 @@ var customRpc = (()=>{
         [
             "5",
             "Competing in"
-        ]
-    ];
-    var DEVICES = [
-        [
-            "auto",
-            "From the preset"
-        ],
-        [
-            "",
-            "Default"
-        ],
-        [
-            "meta_quest",
-            "Meta Quest"
-        ],
-        [
-            "ps5",
-            "PlayStation 5"
-        ],
-        [
-            "ps4",
-            "PlayStation 4"
-        ],
-        [
-            "xbox",
-            "Xbox"
-        ],
-        [
-            "samsung",
-            "Samsung"
-        ],
-        [
-            "android",
-            "Android"
-        ],
-        [
-            "ios",
-            "iOS"
-        ],
-        [
-            "desktop",
-            "Desktop"
-        ],
-        [
-            "embedded",
-            "Embedded activity"
         ]
     ];
     var FIELDS = [
@@ -385,29 +531,72 @@ var customRpc = (()=>{
             "Application ID (blank uses the preset's)"
         ]
     ];
+    var SPOTIFY_FIELDS = [
+        [
+            "track",
+            "Spotify track link (fills in the title and cover)"
+        ],
+        [
+            "details",
+            "Song title (blank uses the track's)"
+        ],
+        [
+            "state",
+            "Artist"
+        ],
+        [
+            "largeText",
+            "Album"
+        ],
+        [
+            "length",
+            "Track length, like 3:25"
+        ],
+        [
+            "largeImage",
+            "Cover image link (blank uses the track's)"
+        ]
+    ];
     var DEFAULTS = _object_spread({
+        on: true,
         preset: "none",
         type: "auto",
-        device: "auto",
         showElapsed: true
-    }, Object.fromEntries(FIELDS.map((param)=>{
+    }, Object.fromEntries([
+        ...FIELDS,
+        ...SPOTIFY_FIELDS
+    ].map((param)=>{
         var [key] = param;
         return [
             key,
             ""
         ];
     })));
-    var _store_key;
-    for(var key in DEFAULTS)(_store_key = store[key]) !== null && _store_key !== void 0 ? _store_key : store[key] = DEFAULTS[key];
-    var text = (key)=>{
-        var _store_key;
-        return String((_store_key = store[key]) !== null && _store_key !== void 0 ? _store_key : "").trim();
-    };
+    if (!store.slots) store.slots = Array.from({
+        length: SLOTS
+    }, (_, i)=>Object.fromEntries(Object.entries(DEFAULTS).map((param)=>{
+            var [key, value] = param;
+            var _ref;
+            return [
+                key,
+                (_ref = i === 0 ? store[key] : void 0) !== null && _ref !== void 0 ? _ref : value
+            ];
+        })));
+    var _a, _b;
+    for(var i = 0; i < SLOTS; i++){
+        var _i;
+        (_i = (_a = store.slots)[i]) !== null && _i !== void 0 ? _i : _a[i] = {};
+        var _key;
+        for(var key in DEFAULTS)(_key = (_b = store.slots[i])[key]) !== null && _key !== void 0 ? _key : _b[key] = DEFAULTS[key];
+    }
     var cache = /* @__PURE__ */ new Map();
+    var tracks = /* @__PURE__ */ new Map();
+    var live = /* @__PURE__ */ new Set();
+    var starts = [];
     var running = false;
     var generation = 0;
-    var started = 0;
     var timer;
+    var loop;
     function image(appId, url) {
         return _async_to_generator(function*() {
             if (!/^https?:\/\//.test(url)) return url || void 0;
@@ -433,28 +622,98 @@ var customRpc = (()=>{
             return cache.get(url);
         })();
     }
-    var send = (activity)=>FluxDispatcher.dispatch({
-            type: "LOCAL_ACTIVITY_UPDATE",
-            activity,
-            socketId: SOCKET
-        });
-    function update() {
+    var spotifyCover = (url)=>{
+        var _url_match;
+        return (_url_match = url.match(/^(?:spotify:|https:\/\/(?:i\.scdn\.co|[\w-]+\.spotifycdn\.com)\/image\/)([0-9a-f]+)/)) === null || _url_match === void 0 ? void 0 : _url_match[1];
+    };
+    function trackInfo(id) {
         return _async_to_generator(function*() {
-            var current = ++generation;
-            var _PRESETS_store_preset;
-            var [label, presetType, presetApp, site, presetDevice] = (_PRESETS_store_preset = PRESETS[store.preset]) !== null && _PRESETS_store_preset !== void 0 ? _PRESETS_store_preset : PRESETS.none;
+            if (!tracks.has(id)) {
+                try {
+                    var data = yield (yield fetch("https://open.spotify.com/oembed?url=https://open.spotify.com/track/".concat(id))).json();
+                    var _data_thumbnail_url;
+                    tracks.set(id, {
+                        title: data.title,
+                        cover: spotifyCover(String((_data_thumbnail_url = data.thumbnail_url) !== null && _data_thumbnail_url !== void 0 ? _data_thumbnail_url : ""))
+                    });
+                } catch (e) {
+                    vendetta.logger.warn("CustomRPC couldn't look up the track", e);
+                }
+            }
+            var _tracks_get;
+            return (_tracks_get = tracks.get(id)) !== null && _tracks_get !== void 0 ? _tracks_get : {};
+        })();
+    }
+    function seconds(value) {
+        var parts = value.split(":").map(Number);
+        var total = parts.reduce((sum, n)=>sum * 60 + n, 0);
+        return total >= 1 && total < 86400 ? total : 210;
+    }
+    function spotify(slot, index) {
+        return _async_to_generator(function*() {
+            var _text_match, _bunny_metro_findByStoreName_getCurrentUser, _bunny_metro_findByStoreName, _bunny_metro_findByStoreName_getSessionId, _bunny_metro_findByStoreName1;
+            var text = (key)=>{
+                var _slot_key;
+                return String((_slot_key = slot[key]) !== null && _slot_key !== void 0 ? _slot_key : "").trim();
+            };
+            var track = (_text_match = text("track").match(/track[/:]([A-Za-z0-9]{22})/)) === null || _text_match === void 0 ? void 0 : _text_match[1];
+            var info = track ? yield trackInfo(track) : {};
+            var own = text("largeImage");
+            var ownCover = spotifyCover(own);
+            var _info_cover;
+            var cover = ownCover ? "spotify:".concat(ownCover) : own ? yield image(ASSET_APP, own) : "spotify:".concat((_info_cover = info.cover) !== null && _info_cover !== void 0 ? _info_cover : DEFAULT_COVER);
+            var length = seconds(text("length")) * 1e3;
+            var start = Date.now() - (Date.now() - starts[index]) % length;
+            var userId = (_bunny_metro_findByStoreName = bunny.metro.findByStoreName("UserStore")) === null || _bunny_metro_findByStoreName === void 0 ? void 0 : (_bunny_metro_findByStoreName_getCurrentUser = _bunny_metro_findByStoreName.getCurrentUser()) === null || _bunny_metro_findByStoreName_getCurrentUser === void 0 ? void 0 : _bunny_metro_findByStoreName_getCurrentUser.id;
+            if (!userId) return null;
+            return {
+                name: "Spotify",
+                type: 2,
+                party: {
+                    id: "spotify:".concat(userId)
+                },
+                session_id: (_bunny_metro_findByStoreName1 = bunny.metro.findByStoreName("AuthenticationStore")) === null || _bunny_metro_findByStoreName1 === void 0 ? void 0 : (_bunny_metro_findByStoreName_getSessionId = _bunny_metro_findByStoreName1.getSessionId) === null || _bunny_metro_findByStoreName_getSessionId === void 0 ? void 0 : _bunny_metro_findByStoreName_getSessionId.call(_bunny_metro_findByStoreName1),
+                sync_id: track,
+                // "Play on Spotify" needs a real track to open
+                flags: track ? 48 : void 0,
+                details: text("details") || info.title || "Spotify",
+                state: text("state") || void 0,
+                timestamps: {
+                    start,
+                    end: start + length
+                },
+                assets: {
+                    large_image: cover || void 0,
+                    large_text: text("largeText") || void 0
+                }
+            };
+        })();
+    }
+    function build(slot, index) {
+        return _async_to_generator(function*() {
+            if (!slot.on) return null;
+            if (slot.preset === "spotify") return spotify(slot, index);
+            var text = (key)=>{
+                var _slot_key;
+                return String((_slot_key = slot[key]) !== null && _slot_key !== void 0 ? _slot_key : "").trim();
+            };
+            var _PRESETS_slot_preset;
+            var [label, presetType, presetApp, site, presetDevice] = (_PRESETS_slot_preset = PRESETS[slot.preset]) !== null && _PRESETS_slot_preset !== void 0 ? _PRESETS_slot_preset : PRESETS.none;
+            var name = text("name") || (slot.preset !== "none" ? label : "");
+            if (!name) return null;
             var appId = text("appId") || presetApp || "0";
             var assetApp = appId !== "0" ? appId : ASSET_APP;
-            var icon = site ? "https://www.google.com/s2/favicons?domain=".concat(site, "&sz=256") : "";
+            var extra = EXTRA[slot.preset];
+            var _extra_image;
+            var icon = (_extra_image = extra === null || extra === void 0 ? void 0 : extra.image) !== null && _extra_image !== void 0 ? _extra_image : site ? "https://www.google.com/s2/favicons?domain=".concat(site, "&sz=256") : "";
+            var own = text("largeImage");
             var [large, small] = yield Promise.all([
-                image(assetApp, text("largeImage") || icon),
+                own || !(extra === null || extra === void 0 ? void 0 : extra.asset) ? image(assetApp, own || icon) : extra.asset,
                 image(assetApp, text("smallImage"))
             ]);
-            if (!running || current !== generation) return;
-            var name = text("name") || (store.preset !== "none" ? label : "");
-            if (!name) return void send({});
-            var type = store.type === "auto" ? presetType : Number(store.type);
-            var buttons = [
+            var type = slot.type === "auto" ? presetType : Number(slot.type);
+            var platform = presetDevice || void 0;
+            var mine = [
                 1,
                 2
             ].map((n)=>[
@@ -464,17 +723,21 @@ var customRpc = (()=>{
                 var [t, url] = param;
                 return t && /^https?:\/\//.test(url);
             });
-            send({
+            var _extra_buttons;
+            var buttons = mine.length ? mine : (_extra_buttons = extra === null || extra === void 0 ? void 0 : extra.buttons) !== null && _extra_buttons !== void 0 ? _extra_buttons : [];
+            return {
                 name,
-                application_id: appId,
+                // A device status with no application (VRChat, Meta Quest) is just the name and the device, with no ID at all
+                application_id: appId === "0" && platform ? void 0 : appId,
                 type,
                 url: type === 1 ? text("streamUrl") || void 0 : void 0,
-                flags: 1,
-                platform: (store.device === "auto" ? presetDevice : store.device) || void 0,
+                // "Instance" means a match that will end, which a console or headset status isn't
+                flags: platform ? void 0 : 1,
+                platform,
                 details: text("details") || void 0,
                 state: text("state") || void 0,
-                timestamps: store.showElapsed ? {
-                    start: started
+                timestamps: slot.showElapsed ? {
+                    start: starts[index]
                 } : void 0,
                 assets: {
                     large_image: large,
@@ -492,22 +755,52 @@ var customRpc = (()=>{
                         return url;
                     })
                 } : void 0
-            });
+            };
         })();
     }
-    function change(key, value) {
-        store[key] = value;
+    var send = (index, activity)=>FluxDispatcher.dispatch({
+            type: "LOCAL_ACTIVITY_UPDATE",
+            activity,
+            socketId: "".concat(SOCKET, ":").concat(index)
+        });
+    function update() {
+        return _async_to_generator(function*() {
+            var current = ++generation;
+            clearTimeout(loop);
+            var activities = yield Promise.all(Array.from({
+                length: SLOTS
+            }, (_, i)=>build(store.slots[i], i).catch((e)=>{
+                    vendetta.logger.error("CustomRPC: RPC ".concat(i + 1, " failed"), e);
+                    return null;
+                })));
+            if (!running || current !== generation) return;
+            activities.forEach((activity, i)=>{
+                if (activity) {
+                    live.add(i);
+                    send(i, activity);
+                } else if (live.delete(i)) send(i, {});
+            });
+            var ends = activities.map((a)=>{
+                var _a_timestamps;
+                return a === null || a === void 0 ? void 0 : (_a_timestamps = a.timestamps) === null || _a_timestamps === void 0 ? void 0 : _a_timestamps.end;
+            }).filter(Boolean);
+            if (ends.length) loop = setTimeout(update, Math.max(1e3, Math.min(...ends) - Date.now() + 500));
+        })();
+    }
+    function change(index, key, value) {
+        store.slots[index][key] = value;
+        if (key === "preset" || key === "track" || key === "on") starts[index] = Date.now();
         if (!running) return;
         clearTimeout(timer);
         timer = setTimeout(update, 1500);
     }
     function Choice(param) {
-        var { title, id, options } = param;
+        var { title, value, options, onPick } = param;
         var _options_find;
         var [open, setOpen] = React.useState(false);
         var chosen = (_options_find = options.find((param)=>{
-            var [value] = param;
-            return value === store[id];
+            var [v] = param;
+            return v === value;
         })) === null || _options_find === void 0 ? void 0 : _options_find[1];
         return /* @__PURE__ */ React.createElement(TableRowGroup, {
             title
@@ -516,72 +809,108 @@ var customRpc = (()=>{
             subLabel: open ? "Tap to close" : "Tap to change",
             onPress: ()=>setOpen(!open)
         }), open && options.map((param)=>{
-            var [value, label] = param;
+            var [v, label] = param;
             return /* @__PURE__ */ React.createElement(TableRow, {
-                key: value,
+                key: v,
                 label,
                 onPress: ()=>{
-                    change(id, value);
+                    onPick(v);
                     setOpen(false);
                 }
             });
         }));
     }
+    function summary(slot) {
+        var _PRESETS_slot_preset;
+        var _slot_name;
+        var name = String((_slot_name = slot.name) !== null && _slot_name !== void 0 ? _slot_name : "").trim();
+        var what = slot.preset === "spotify" ? "Spotify" : name || (slot.preset !== "none" ? (_PRESETS_slot_preset = PRESETS[slot.preset]) === null || _PRESETS_slot_preset === void 0 ? void 0 : _PRESETS_slot_preset[0] : "");
+        return !what ? "Empty" : slot.on ? what : "".concat(what, " (off)");
+    }
     function Settings() {
         vendetta.storage.useProxy(store);
+        var [index, setIndex] = React.useState(0);
+        var slot = store.slots[index];
+        var isSpotify = slot.preset === "spotify";
         return /* @__PURE__ */ React.createElement(ReactNative.ScrollView, {
             contentContainerStyle: {
                 padding: 16
             }
         }, /* @__PURE__ */ React.createElement(Stack, {
             spacing: 16
-        }, /* @__PURE__ */ React.createElement(Choice, {
+        }, /* @__PURE__ */ React.createElement(TableRowGroup, {
+            title: "Your RPCs (tap one to edit it)"
+        }, Array.from({
+            length: SLOTS
+        }, (_, i)=>/* @__PURE__ */ React.createElement(TableRow, {
+                key: i,
+                label: "RPC ".concat(i + 1),
+                subLabel: summary(store.slots[i]),
+                trailing: i === index ? /* @__PURE__ */ React.createElement(Text, {
+                    variant: "text-md/bold"
+                }, "\u2713") : void 0,
+                onPress: ()=>setIndex(i)
+            }))), /* @__PURE__ */ React.createElement(TableRowGroup, {
+            title: "RPC ".concat(index + 1)
+        }, /* @__PURE__ */ React.createElement(TableSwitchRow, {
+            label: "Show this RPC",
+            value: slot.on,
+            onValueChange: (v)=>change(index, "on", v)
+        }), /* @__PURE__ */ React.createElement(TableRow, {
+            label: "Clear this RPC",
+            onPress: ()=>Object.entries(DEFAULTS).forEach((param)=>{
+                    var [key, value] = param;
+                    return change(index, key, value);
+                })
+        })), /* @__PURE__ */ React.createElement(Choice, {
+            key: "preset".concat(index),
             title: "Preset",
-            id: "preset",
+            value: slot.preset,
             options: Object.entries(PRESETS).map((param)=>{
-                var [value, [label]] = param;
+                var [v, [label]] = param;
                 return [
-                    value,
+                    v,
                     label
                 ];
-            })
-        }), /* @__PURE__ */ React.createElement(Choice, {
+            }),
+            onPick: (v)=>change(index, "preset", v)
+        }), !isSpotify && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Choice, {
+            key: "type".concat(index),
             title: "Activity type",
-            id: "type",
-            options: TYPES
-        }), /* @__PURE__ */ React.createElement(Choice, {
-            title: "Device",
-            id: "device",
-            options: DEVICES
+            value: slot.type,
+            options: TYPES,
+            onPick: (v)=>change(index, "type", v)
         }), /* @__PURE__ */ React.createElement(TableRowGroup, {
             title: "Time"
         }, /* @__PURE__ */ React.createElement(TableSwitchRow, {
             label: "Show elapsed time",
-            value: store.showElapsed,
-            onValueChange: (v)=>change("showElapsed", v)
-        })), FIELDS.map((param)=>{
+            value: slot.showElapsed,
+            onValueChange: (v)=>change(index, "showElapsed", v)
+        }))), (isSpotify ? SPOTIFY_FIELDS : FIELDS).map((param)=>{
             var [key, label] = param;
             return /* @__PURE__ */ React.createElement(Stack, {
-                key,
+                key: "".concat(index).concat(isSpotify).concat(key),
                 spacing: 4
             }, /* @__PURE__ */ React.createElement(Text, {
                 variant: "text-sm/semibold"
             }, label), /* @__PURE__ */ React.createElement(TextInput, {
-                value: store[key],
-                onChange: (v)=>change(key, v)
+                value: slot[key],
+                onChange: (v)=>change(index, key, v)
             }));
         })));
     }
     var index_default = {
         onLoad () {
             running = true;
-            started = Date.now();
+            for(var i = 0; i < SLOTS; i++)starts[i] = Date.now();
             update().catch((e)=>vendetta.logger.error("CustomRPC failed", e));
         },
         onUnload () {
             running = false;
             clearTimeout(timer);
-            send({});
+            clearTimeout(loop);
+            live.forEach((i)=>send(i, {}));
+            live.clear();
         },
         settings: Settings
     };
