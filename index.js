@@ -219,7 +219,135 @@ var customRpc = (()=>{
     });
     var bunny = window.bunny;
     var { React, ReactNative, FluxDispatcher } = bunny.metro.common;
-    var { TableRow, TableRowGroup, TableSwitchRow, TextInput, Stack, Text } = bunny.metro.common.components;
+    var RN = ReactNative;
+    var parts = bunny.metro.common.components;
+    var unwrap = function(c) {
+        var depth = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : 0;
+        if (!c || depth > 4) return null;
+        if (typeof c === "string") return c;
+        var tag = c.$$typeof;
+        if (!tag) return typeof c.call === "function" && typeof c.apply === "function" ? c : null;
+        var _tag_description;
+        var name = String((_tag_description = tag === null || tag === void 0 ? void 0 : tag.description) !== null && _tag_description !== void 0 ? _tag_description : tag);
+        if (name.includes("forward_ref")) return typeof c.render === "function" ? React.forwardRef(c.render) : null;
+        if (name.includes("memo")) {
+            var inner = unwrap(c.type, depth + 1);
+            return inner ? React.memo(inner, c.compare) : null;
+        }
+        return null;
+    };
+    var resolved = {};
+    function part(name, fallback) {
+        if (name in resolved) return resolved[name];
+        var real = null;
+        try {
+            real = unwrap(parts === null || parts === void 0 ? void 0 : parts[name]);
+        } catch (e) {
+            var _vendetta_logger_warn, _vendetta_logger;
+            (_vendetta_logger_warn = (_vendetta_logger = vendetta.logger).warn) === null || _vendetta_logger_warn === void 0 ? void 0 : _vendetta_logger_warn.call(_vendetta_logger, "CustomRPC: ".concat(name, " unavailable"), e);
+        }
+        return resolved[name] = real !== null && real !== void 0 ? real : fallback;
+    }
+    var fbText = (p)=>{
+        var _p_variant_startsWith, _p_variant, _p_variant_includes, _p_variant1, _p_variant_includes1, _p_variant2;
+        return /* @__PURE__ */ React.createElement(RN.Text, {
+            style: {
+                color: "#dbdee1",
+                fontSize: ((_p_variant = p.variant) === null || _p_variant === void 0 ? void 0 : (_p_variant_startsWith = _p_variant.startsWith) === null || _p_variant_startsWith === void 0 ? void 0 : _p_variant_startsWith.call(_p_variant, "heading")) ? 20 : 14,
+                fontWeight: ((_p_variant1 = p.variant) === null || _p_variant1 === void 0 ? void 0 : (_p_variant_includes = _p_variant1.includes) === null || _p_variant_includes === void 0 ? void 0 : _p_variant_includes.call(_p_variant1, "bold")) || ((_p_variant2 = p.variant) === null || _p_variant2 === void 0 ? void 0 : (_p_variant_includes1 = _p_variant2.includes) === null || _p_variant_includes1 === void 0 ? void 0 : _p_variant_includes1.call(_p_variant2, "semibold")) ? "600" : "400"
+            },
+            selectable: p.selectable
+        }, p.children);
+    };
+    var fbStack = (p)=>{
+        var _p_spacing;
+        return /* @__PURE__ */ React.createElement(RN.View, {
+            style: {
+                gap: (_p_spacing = p.spacing) !== null && _p_spacing !== void 0 ? _p_spacing : 8
+            }
+        }, p.children);
+    };
+    var fbGroup = (p)=>/* @__PURE__ */ React.createElement(RN.View, {
+            style: {
+                marginVertical: 8
+            }
+        }, p.title ? /* @__PURE__ */ React.createElement(RN.Text, {
+            style: {
+                color: "#949ba4",
+                fontSize: 12,
+                marginBottom: 4,
+                marginHorizontal: 16
+            }
+        }, p.title) : null, p.children);
+    var fbRow = (p)=>/* @__PURE__ */ React.createElement(RN.Pressable, {
+            onPress: p.onPress,
+            style: {
+                padding: 14
+            }
+        }, /* @__PURE__ */ React.createElement(RN.Text, {
+            style: {
+                color: "#f2f3f5",
+                fontSize: 16
+            }
+        }, p.label), p.subLabel ? /* @__PURE__ */ React.createElement(RN.Text, {
+            style: {
+                color: "#949ba4",
+                fontSize: 12
+            }
+        }, p.subLabel) : null);
+    var fbSwitch = (p)=>/* @__PURE__ */ React.createElement(RN.View, {
+            style: {
+                padding: 14,
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between"
+            }
+        }, /* @__PURE__ */ React.createElement(RN.View, {
+            style: {
+                flex: 1,
+                paddingRight: 8
+            }
+        }, /* @__PURE__ */ React.createElement(RN.Text, {
+            style: {
+                color: "#f2f3f5",
+                fontSize: 16
+            }
+        }, p.label), p.subLabel ? /* @__PURE__ */ React.createElement(RN.Text, {
+            style: {
+                color: "#949ba4",
+                fontSize: 12
+            }
+        }, p.subLabel) : null), /* @__PURE__ */ React.createElement(RN.Switch, {
+            value: !!p.value,
+            onValueChange: p.onValueChange
+        }));
+    var fbInput = (p)=>/* @__PURE__ */ React.createElement(RN.TextInput, {
+            value: p.value,
+            onChangeText: p.onChange,
+            style: {
+                color: "#f2f3f5",
+                backgroundColor: "#1e1f22",
+                borderRadius: 8,
+                padding: 10
+            },
+            placeholderTextColor: "#949ba4",
+            autoCapitalize: "none",
+            autoCorrect: false
+        });
+    function wrap(name, fallback) {
+        var Wrapped = (props)=>{
+            var C = part(name, fallback);
+            return /* @__PURE__ */ React.createElement(C, _object_spread({}, props));
+        };
+        Wrapped.displayName = "CustomRpc".concat(name);
+        return Wrapped;
+    }
+    var Text = wrap("Text", fbText);
+    var Stack = wrap("Stack", fbStack);
+    var TableRowGroup = wrap("TableRowGroup", fbGroup);
+    var TableRow = wrap("TableRow", fbRow);
+    var TableSwitchRow = wrap("TableSwitchRow", fbSwitch);
+    var TextInput = wrap("TextInput", fbInput);
     var store = vendetta.plugin.storage;
     var DEFAULT_COVER = "ab67616d0000b273f7f74100d5cc850e01172cbf";
     var SOCKET = "customrpc:standalone";
@@ -840,8 +968,8 @@ var customRpc = (()=>{
         })();
     }
     function seconds(value) {
-        var parts = value.split(":").map(Number);
-        var total = parts.reduce((sum, n)=>sum * 60 + n, 0);
+        var parts2 = value.split(":").map(Number);
+        var total = parts2.reduce((sum, n)=>sum * 60 + n, 0);
         return total >= 1 && total < 86400 ? total : 210;
     }
     function moment(value) {
@@ -870,9 +998,9 @@ var customRpc = (()=>{
         }
         var seconds2;
         if (text.includes(":")) {
-            var parts = text.split(":");
-            if (parts.length > 3 || !parts.every((p)=>/^\d+(\.\d+)?$/.test(p))) return void 0;
-            seconds2 = parts.reduce((total, p)=>total * 60 + Number(p), 0);
+            var parts2 = text.split(":");
+            if (parts2.length > 3 || !parts2.every((p)=>/^\d+(\.\d+)?$/.test(p))) return void 0;
+            seconds2 = parts2.reduce((total, p)=>total * 60 + Number(p), 0);
         } else {
             var units = /^(?:(\d+(?:\.\d+)?)d)?(?:(\d+(?:\.\d+)?)h)?(?:(\d+(?:\.\d+)?)m)?(?:(\d+(?:\.\d+)?)s)?$/.exec(text);
             if (units && (units[1] || units[2] || units[3] || units[4])) {
@@ -1259,8 +1387,12 @@ var customRpc = (()=>{
                 key: i,
                 label: "RPC ".concat(i + 1),
                 subLabel: summary(store.slots[i]),
-                trailing: i === index ? /* @__PURE__ */ React.createElement(Text, {
-                    variant: "text-md/bold"
+                trailing: i === index ? /* @__PURE__ */ React.createElement(RN.Text, {
+                    style: {
+                        color: "#23a55a",
+                        fontSize: 18,
+                        fontWeight: "700"
+                    }
                 }, "\u2713") : void 0,
                 onPress: ()=>setIndex(i)
             }))), /* @__PURE__ */ React.createElement(TableRowGroup, {
