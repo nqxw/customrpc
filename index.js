@@ -1,4 +1,10 @@
-(()=>{function asyncGeneratorStep(gen, resolve, reject, _next, _throw, key, arg) {
+(()=>{function _assert_this_initialized(self) {
+    if (self === void 0) {
+        throw new ReferenceError("this hasn't been initialised - super() hasn't been called");
+    }
+    return self;
+}
+function asyncGeneratorStep(gen, resolve, reject, _next, _throw, key, arg) {
     try {
         var info = gen[key](arg);
         var value = info.value;
@@ -27,6 +33,29 @@ function _async_to_generator(fn) {
         });
     };
 }
+function _call_super(_this, derived, args) {
+    derived = _get_prototype_of(derived);
+    return _possible_constructor_return(_this, _is_native_reflect_construct() ? Reflect.construct(derived, args || [], _get_prototype_of(_this).constructor) : derived.apply(_this, args));
+}
+function _class_call_check(instance, Constructor) {
+    if (!(instance instanceof Constructor)) {
+        throw new TypeError("Cannot call a class as a function");
+    }
+}
+function _defineProperties(target, props) {
+    for(var i = 0; i < props.length; i++){
+        var descriptor = props[i];
+        descriptor.enumerable = descriptor.enumerable || false;
+        descriptor.configurable = true;
+        if ("value" in descriptor) descriptor.writable = true;
+        Object.defineProperty(target, descriptor.key, descriptor);
+    }
+}
+function _create_class(Constructor, protoProps, staticProps) {
+    if (protoProps) _defineProperties(Constructor.prototype, protoProps);
+    if (staticProps) _defineProperties(Constructor, staticProps);
+    return Constructor;
+}
 function _define_property(obj, key, value) {
     if (key in obj) {
         Object.defineProperty(obj, key, {
@@ -39,6 +68,25 @@ function _define_property(obj, key, value) {
         obj[key] = value;
     }
     return obj;
+}
+function _get_prototype_of(o) {
+    _get_prototype_of = Object.setPrototypeOf ? Object.getPrototypeOf : function getPrototypeOf(o) {
+        return o.__proto__ || Object.getPrototypeOf(o);
+    };
+    return _get_prototype_of(o);
+}
+function _inherits(subClass, superClass) {
+    if (typeof superClass !== "function" && superClass !== null) {
+        throw new TypeError("Super expression must either be null or a function");
+    }
+    subClass.prototype = Object.create(superClass && superClass.prototype, {
+        constructor: {
+            value: subClass,
+            writable: true,
+            configurable: true
+        }
+    });
+    if (superClass) _set_prototype_of(subClass, superClass);
 }
 function _object_spread(target) {
     for(var i = 1; i < arguments.length; i++){
@@ -55,11 +103,93 @@ function _object_spread(target) {
     }
     return target;
 }
+function ownKeys(object, enumerableOnly) {
+    var keys = Object.keys(object);
+    if (Object.getOwnPropertySymbols) {
+        var symbols = Object.getOwnPropertySymbols(object);
+        if (enumerableOnly) {
+            symbols = symbols.filter(function(sym) {
+                return Object.getOwnPropertyDescriptor(object, sym).enumerable;
+            });
+        }
+        keys.push.apply(keys, symbols);
+    }
+    return keys;
+}
+function _object_spread_props(target, source) {
+    source = source != null ? source : {};
+    if (Object.getOwnPropertyDescriptors) {
+        Object.defineProperties(target, Object.getOwnPropertyDescriptors(source));
+    } else {
+        ownKeys(Object(source)).forEach(function(key) {
+            Object.defineProperty(target, key, Object.getOwnPropertyDescriptor(source, key));
+        });
+    }
+    return target;
+}
+function _object_without_properties(source, excluded) {
+    if (source == null) return {};
+    var target = _object_without_properties_loose(source, excluded);
+    var key, i;
+    if (Object.getOwnPropertySymbols) {
+        var sourceSymbolKeys = Object.getOwnPropertySymbols(source);
+        for(i = 0; i < sourceSymbolKeys.length; i++){
+            key = sourceSymbolKeys[i];
+            if (excluded.indexOf(key) >= 0) continue;
+            if (!Object.prototype.propertyIsEnumerable.call(source, key)) continue;
+            target[key] = source[key];
+        }
+    }
+    return target;
+}
+function _object_without_properties_loose(source, excluded) {
+    if (source == null) return {};
+    var target = {};
+    var sourceKeys = Object.keys(source);
+    var key, i;
+    for(i = 0; i < sourceKeys.length; i++){
+        key = sourceKeys[i];
+        if (excluded.indexOf(key) >= 0) continue;
+        target[key] = source[key];
+    }
+    return target;
+}
+function _possible_constructor_return(self, call) {
+    if (call && (_type_of(call) === "object" || typeof call === "function")) {
+        return call;
+    }
+    return _assert_this_initialized(self);
+}
+function _set_prototype_of(o, p) {
+    _set_prototype_of = Object.setPrototypeOf || function setPrototypeOf(o, p) {
+        o.__proto__ = p;
+        return o;
+    };
+    return _set_prototype_of(o, p);
+}
+function _type_of(obj) {
+    "@swc/helpers - typeof";
+    return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
+}
+function _is_native_reflect_construct() {
+    try {
+        var result = !Boolean.prototype.valueOf.call(Reflect.construct(Boolean, [], function() {}));
+    } catch (_) {}
+    return (_is_native_reflect_construct = function() {
+        return !!result;
+    })();
+}
 var customRpc = (()=>{
     var __defProp = Object.defineProperty;
     var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
     var __getOwnPropNames = Object.getOwnPropertyNames;
     var __hasOwnProp = Object.prototype.hasOwnProperty;
+    var __defNormalProp = (obj, key, value)=>key in obj ? __defProp(obj, key, {
+            enumerable: true,
+            configurable: true,
+            writable: true,
+            value
+        }) : obj[key] = value;
     var __export = (target, all)=>{
         for(var name in all)__defProp(target, name, {
             get: all[name],
@@ -81,6 +211,7 @@ var customRpc = (()=>{
     var __toCommonJS = (mod)=>__copyProps(__defProp({}, "__esModule", {
             value: true
         }), mod);
+    var __publicField = (obj, key, value)=>__defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value);
     // src/index.tsx
     var index_exports = {};
     __export(index_exports, {
@@ -94,6 +225,7 @@ var customRpc = (()=>{
     var SOCKET = "customrpc:standalone";
     var SLOTS = 5;
     var ASSET_APP = "1108588077900898414";
+    var SPOTIFY_ICON = "https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/Spotify_icon.svg/512px-Spotify_icon.svg.png";
     var PRESETS = {
         none: [
             "None",
@@ -495,6 +627,14 @@ var customRpc = (()=>{
             "Stream link (for Streaming)"
         ],
         [
+            "start",
+            "Start: how far in it already is (1:30, 90s, 1h30m), or a date like 2026-12-15 20:00"
+        ],
+        [
+            "end",
+            "End: the full length, so the bar ends there (3:45, 45m), or a date like 2026-12-15 22:00"
+        ],
+        [
             "largeImage",
             "Large image link"
         ],
@@ -533,6 +673,14 @@ var customRpc = (()=>{
     ];
     var SPOTIFY_FIELDS = [
         [
+            "start",
+            "Start: how far into the song you are (1:30), or a date like 2026-12-15 20:00"
+        ],
+        [
+            "end",
+            "End: the song's full length (3:45), or a date like 2026-12-15 22:00"
+        ],
+        [
             "track",
             "Spotify track link (fills in the title and cover)"
         ],
@@ -558,6 +706,8 @@ var customRpc = (()=>{
         ]
     ];
     var DEFAULTS = _object_spread({
+        episode: "",
+        realCard: false,
         on: true,
         preset: "none",
         type: "auto",
@@ -588,36 +738,81 @@ var customRpc = (()=>{
         (_i = (_a = store.slots)[i]) !== null && _i !== void 0 ? _i : _a[i] = {};
         var _key;
         for(var key in DEFAULTS)(_key = (_b = store.slots[i])[key]) !== null && _key !== void 0 ? _key : _b[key] = DEFAULTS[key];
+        if (!PRESETS[store.slots[i].preset]) store.slots[i].preset = "none";
     }
+    var savedPresets = ()=>{
+        try {
+            var _store_savedJson;
+            var list = JSON.parse(String((_store_savedJson = store.savedJson) !== null && _store_savedJson !== void 0 ? _store_savedJson : "[]"));
+            return Array.isArray(list) ? list.filter((p)=>p && typeof p.label === "string" && p.data && typeof p.data === "object") : [];
+        } catch (e) {
+            return [];
+        }
+    };
+    var writeSaved = (list)=>{
+        store.savedJson = JSON.stringify(list);
+    };
     var cache = /* @__PURE__ */ new Map();
+    var failed = /* @__PURE__ */ new Map();
     var tracks = /* @__PURE__ */ new Map();
     var live = /* @__PURE__ */ new Set();
+    var problems = [];
+    var sent = {};
     var starts = [];
     var running = false;
     var generation = 0;
     var timer;
     var loop;
-    function image(appId, url) {
+    function image(appId, link) {
         return _async_to_generator(function*() {
-            if (!/^https?:\/\//.test(url)) return url || void 0;
-            if (!cache.has(url)) {
+            if (!/^https?:\/\//.test(link)) return link || void 0;
+            var imgur = /^https?:\/\/(?:www\.)?imgur\.com\/([A-Za-z0-9]+)(\.[a-z0-9]+)?\/?$/i.exec(link);
+            var _imgur_;
+            var url = imgur ? "https://i.imgur.com/".concat(imgur[1]).concat((_imgur_ = imgur[2]) !== null && _imgur_ !== void 0 ? _imgur_ : ".png") : link;
+            var attachment = /^https?:\/\/(?:cdn\.discordapp\.com|media\.discordapp\.net)\/attachments\/(\d+)\/(\d+)\/([^?\s]+)/.exec(url);
+            if (attachment) return "mp:attachments/".concat(attachment[1], "/").concat(attachment[2], "/").concat(attachment[3]);
+            var _failed_get;
+            if (!cache.has(url) && !(((_failed_get = failed.get(url)) !== null && _failed_get !== void 0 ? _failed_get : 0) > Date.now())) {
                 try {
-                    var _, _this;
                     var http = bunny.metro.findByProps("getAPIBaseURL", "get");
-                    var res = yield http.post({
-                        url: "/applications/".concat(appId, "/external-assets"),
-                        body: {
-                            urls: [
-                                url
-                            ]
+                    for (var app of appId === ASSET_APP ? [
+                        appId
+                    ] : [
+                        appId,
+                        ASSET_APP
+                    ]){
+                        try {
+                            var res = yield http.post({
+                                url: "/applications/".concat(app, "/external-assets"),
+                                body: {
+                                    urls: [
+                                        url
+                                    ]
+                                }
+                            });
+                            var _res_body;
+                            var body = (_res_body = res === null || res === void 0 ? void 0 : res.body) !== null && _res_body !== void 0 ? _res_body : res;
+                            var _body_assets, _ref;
+                            var item = Array.isArray(body) ? body[0] : ((_ref = (_body_assets = body === null || body === void 0 ? void 0 : body.assets) !== null && _body_assets !== void 0 ? _body_assets : body === null || body === void 0 ? void 0 : body.external_assets) !== null && _ref !== void 0 ? _ref : [
+                                body
+                            ])[0];
+                            var _item_external_asset_path, _ref1;
+                            var path = (_ref1 = (_item_external_asset_path = item === null || item === void 0 ? void 0 : item.external_asset_path) !== null && _item_external_asset_path !== void 0 ? _item_external_asset_path : item === null || item === void 0 ? void 0 : item.externalAssetPath) !== null && _ref1 !== void 0 ? _ref1 : item === null || item === void 0 ? void 0 : item.path;
+                            if (typeof path === "string" && path) {
+                                cache.set(url, path.startsWith("mp:") ? path : "mp:".concat(path));
+                                break;
+                            }
+                        } catch (e) {
+                            var _e_body;
+                            var _e_body_message, _ref2;
+                            problems.push("Image ".concat(url.slice(0, 60), " with app ").concat(app, ": ").concat((_ref2 = (_e_body_message = e === null || e === void 0 ? void 0 : (_e_body = e.body) === null || _e_body === void 0 ? void 0 : _e_body.message) !== null && _e_body_message !== void 0 ? _e_body_message : e === null || e === void 0 ? void 0 : e.message) !== null && _ref2 !== void 0 ? _ref2 : e));
                         }
-                    });
-                    var _res_body;
-                    var path = (_this = (_res_body = res === null || res === void 0 ? void 0 : res.body) !== null && _res_body !== void 0 ? _res_body : res) === null || _this === void 0 ? void 0 : (_ = _this[0]) === null || _ === void 0 ? void 0 : _.external_asset_path;
-                    if (path) cache.set(url, "mp:".concat(path));
+                    }
                 } catch (e) {
                     vendetta.logger.warn("CustomRPC couldn't load an image", e);
                 }
+                if (!cache.has(url)) failed.set(url, Date.now() + 6e4);
+                problems.splice(0, problems.length - 6);
             }
             return cache.get(url);
         })();
@@ -649,59 +844,208 @@ var customRpc = (()=>{
         var total = parts.reduce((sum, n)=>sum * 60 + n, 0);
         return total >= 1 && total < 86400 ? total : 210;
     }
+    function moment(value) {
+        var text = value.trim().toLowerCase();
+        if (!text || [
+            "clear",
+            "none",
+            "off",
+            "-",
+            "reset"
+        ].includes(text)) return void 0;
+        if ([
+            "start",
+            "now",
+            "up"
+        ].includes(text)) return {
+            seconds: 0
+        };
+        var date = /^(\d{4})-(\d{2})-(\d{2})(?:[ t](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/.exec(text);
+        if (date) {
+            var [, y, mo, d, h = "0", mi = "0", se = "0"] = date;
+            var at = new Date(+y, +mo - 1, +d, +h, +mi, +se).getTime();
+            return Number.isFinite(at) && +h < 24 && +mi < 60 ? {
+                at
+            } : void 0;
+        }
+        var seconds2;
+        if (text.includes(":")) {
+            var parts = text.split(":");
+            if (parts.length > 3 || !parts.every((p)=>/^\d+(\.\d+)?$/.test(p))) return void 0;
+            seconds2 = parts.reduce((total, p)=>total * 60 + Number(p), 0);
+        } else {
+            var units = /^(?:(\d+(?:\.\d+)?)d)?(?:(\d+(?:\.\d+)?)h)?(?:(\d+(?:\.\d+)?)m)?(?:(\d+(?:\.\d+)?)s)?$/.exec(text);
+            if (units && (units[1] || units[2] || units[3] || units[4])) {
+                var _units_, _units_1, _units_2, _units_3;
+                seconds2 = Number((_units_ = units[1]) !== null && _units_ !== void 0 ? _units_ : 0) * 86400 + Number((_units_1 = units[2]) !== null && _units_1 !== void 0 ? _units_1 : 0) * 3600 + Number((_units_2 = units[3]) !== null && _units_2 !== void 0 ? _units_2 : 0) * 60 + Number((_units_3 = units[4]) !== null && _units_3 !== void 0 ? _units_3 : 0);
+            } else if (/^\d+(\.\d+)?$/.test(text)) {
+                seconds2 = Number(text) >= 1e11 ? Number(text) / 1e3 : Number(text);
+            } else return void 0;
+        }
+        return Number.isFinite(seconds2) && seconds2 >= 0 && seconds2 <= 31536e3 ? {
+            seconds: seconds2
+        } : void 0;
+    }
+    function times(slot, index) {
+        var anchor = starts[index];
+        var _slot_start;
+        var from = moment(String((_slot_start = slot.start) !== null && _slot_start !== void 0 ? _slot_start : ""));
+        var _slot_end;
+        var to = moment(String((_slot_end = slot.end) !== null && _slot_end !== void 0 ? _slot_end : ""));
+        var start = from ? "at" in from ? from.at : anchor - from.seconds * 1e3 : void 0;
+        var end;
+        if (to) {
+            if ("at" in to) end = to.at;
+            else {
+                var elapsed = from && "seconds" in from ? from.seconds : 0;
+                end = (start !== null && start !== void 0 ? start : anchor) + Math.max(to.seconds, elapsed) * 1e3;
+            }
+            start !== null && start !== void 0 ? start : start = anchor;
+        }
+        if (end !== void 0 && (end <= Date.now() || start === void 0 || end <= start)) end = void 0;
+        if (start !== void 0 && start > Date.now() + 366 * 864e5) start = void 0;
+        if (start === void 0 && !slot.showElapsed) return void 0;
+        return {
+            start: start !== null && start !== void 0 ? start : anchor,
+            end
+        };
+    }
     function spotify(slot, index) {
         return _async_to_generator(function*() {
-            var _text_match, _bunny_metro_findByStoreName_getCurrentUser, _bunny_metro_findByStoreName, _bunny_metro_findByStoreName_getSessionId, _bunny_metro_findByStoreName1;
+            var _text_match, _bunny_metro_findByStoreName_getCurrentUser, _bunny_metro_findByStoreName;
             var text = (key)=>{
                 var _slot_key;
-                return String((_slot_key = slot[key]) !== null && _slot_key !== void 0 ? _slot_key : "").trim();
+                return String((_slot_key = slot[key]) !== null && _slot_key !== void 0 ? _slot_key : "").trim().slice(0, 128);
             };
             var track = (_text_match = text("track").match(/track[/:]([A-Za-z0-9]{22})/)) === null || _text_match === void 0 ? void 0 : _text_match[1];
             var info = track ? yield trackInfo(track) : {};
             var own = text("largeImage");
             var ownCover = spotifyCover(own);
             var _info_cover;
-            var cover = ownCover ? "spotify:".concat(ownCover) : own ? yield image(ASSET_APP, own) : "spotify:".concat((_info_cover = info.cover) !== null && _info_cover !== void 0 ? _info_cover : DEFAULT_COVER);
+            var coverHash = ownCover !== null && ownCover !== void 0 ? ownCover : own ? void 0 : (_info_cover = info.cover) !== null && _info_cover !== void 0 ? _info_cover : DEFAULT_COVER;
+            var anchor = starts[index];
+            var from = moment(text("start"));
+            var to = moment(text("end"));
+            var songStart = from ? "at" in from ? from.at : anchor - from.seconds * 1e3 : anchor;
             var length = seconds(text("length")) * 1e3;
-            var start = Date.now() - (Date.now() - starts[index]) % length;
+            if (to) {
+                var total = "at" in to ? to.at - songStart : Math.max(to.seconds, from && "seconds" in from ? from.seconds : 0) * 1e3;
+                if (total >= 1e3 && total < 864e5) length = total;
+            }
+            var position = Math.max(0, Date.now() - songStart) % length;
+            var start = Date.now() - position;
+            var timestamps = {
+                start,
+                end: start + length
+            };
             var userId = (_bunny_metro_findByStoreName = bunny.metro.findByStoreName("UserStore")) === null || _bunny_metro_findByStoreName === void 0 ? void 0 : (_bunny_metro_findByStoreName_getCurrentUser = _bunny_metro_findByStoreName.getCurrentUser()) === null || _bunny_metro_findByStoreName_getCurrentUser === void 0 ? void 0 : _bunny_metro_findByStoreName_getCurrentUser.id;
-            if (!userId) return null;
+            var title = pad(text("details") || info.title || "Spotify");
+            if (slot.realCard) {
+                var _bunny_metro_findByStoreName_getSessionId, _bunny_metro_findByStoreName1;
+                if (!userId) return null;
+                var cover2 = ownCover ? "spotify:".concat(ownCover) : own ? yield image(ASSET_APP, own) : "spotify:".concat(coverHash);
+                return {
+                    name: "Spotify",
+                    type: 2,
+                    party: {
+                        id: "spotify:".concat(userId)
+                    },
+                    session_id: (_bunny_metro_findByStoreName1 = bunny.metro.findByStoreName("AuthenticationStore")) === null || _bunny_metro_findByStoreName1 === void 0 ? void 0 : (_bunny_metro_findByStoreName_getSessionId = _bunny_metro_findByStoreName1.getSessionId) === null || _bunny_metro_findByStoreName_getSessionId === void 0 ? void 0 : _bunny_metro_findByStoreName_getSessionId.call(_bunny_metro_findByStoreName1),
+                    sync_id: track,
+                    flags: track ? 48 : void 0,
+                    details: title,
+                    state: pad(text("state")),
+                    timestamps,
+                    assets: {
+                        large_image: cover2 || void 0,
+                        large_text: text("largeText") || void 0
+                    }
+                };
+            }
+            var [logo, cover] = yield Promise.all([
+                image(ASSET_APP, SPOTIFY_ICON),
+                coverHash ? image(ASSET_APP, "https://i.scdn.co/image/".concat(coverHash)) : own ? image(ASSET_APP, own) : void 0
+            ]);
+            var buttons = track ? [
+                [
+                    "Play on Spotify",
+                    "https://open.spotify.com/track/".concat(track)
+                ],
+                [
+                    "Spotify",
+                    "https://open.spotify.com"
+                ]
+            ] : [
+                [
+                    "Spotify",
+                    "https://open.spotify.com"
+                ],
+                [
+                    "Charts",
+                    "https://charts.spotify.com"
+                ]
+            ];
             return {
                 name: "Spotify",
+                application_id: ASSET_APP,
                 type: 2,
-                party: {
-                    id: "spotify:".concat(userId)
-                },
-                session_id: (_bunny_metro_findByStoreName1 = bunny.metro.findByStoreName("AuthenticationStore")) === null || _bunny_metro_findByStoreName1 === void 0 ? void 0 : (_bunny_metro_findByStoreName_getSessionId = _bunny_metro_findByStoreName1.getSessionId) === null || _bunny_metro_findByStoreName_getSessionId === void 0 ? void 0 : _bunny_metro_findByStoreName_getSessionId.call(_bunny_metro_findByStoreName1),
-                sync_id: track,
-                // "Play on Spotify" needs a real track to open
-                flags: track ? 48 : void 0,
-                details: text("details") || info.title || "Spotify",
-                state: text("state") || void 0,
-                timestamps: {
-                    start,
-                    end: start + length
-                },
+                flags: 1,
+                details: title,
+                state: pad(text("state")),
+                timestamps,
                 assets: {
-                    large_image: cover || void 0,
-                    large_text: text("largeText") || void 0
+                    large_image: logo,
+                    large_text: "Spotify",
+                    small_image: cover,
+                    small_text: text("largeText") || "Spotify"
+                },
+                buttons: buttons.map((param)=>{
+                    var [t] = param;
+                    return t;
+                }),
+                metadata: {
+                    button_urls: buttons.map((param)=>{
+                        var [, url] = param;
+                        return url;
+                    })
                 }
             };
         })();
+    }
+    var pad = (v)=>v ? v.length < 2 ? "".concat(v, " ") : v : void 0;
+    function crEpisode(raw) {
+        var v = raw.trim();
+        if (!v) return "";
+        if (/season/i.test(v) && /episode/i.test(v)) return v.slice(0, 128);
+        var named = (base, title)=>((title === null || title === void 0 ? void 0 : title.trim()) ? "".concat(base, " — ").concat(title.trim()) : base).slice(0, 128);
+        var _exec;
+        var m = (_exec = /^s(\d{1,2})\s*e(?:p)?\s*(\d{1,4})(?:\s*[-–:]\s*(.+))?$/i.exec(v)) !== null && _exec !== void 0 ? _exec : /^(\d{1,2})\s*x\s*(\d{1,4})(?:\s*[-–:]\s*(.+))?$/i.exec(v);
+        if (m) return named("Season ".concat(+m[1], ", Episode ").concat(+m[2]), m[3]);
+        m = /^e(?:p|pisode)?\s*(\d{1,4})(?:\s*[-–:]\s*(.+))?$/i.exec(v);
+        return m ? named("Episode ".concat(+m[1]), m[2]) : v.slice(0, 128);
     }
     function build(slot, index) {
         return _async_to_generator(function*() {
             if (!slot.on) return null;
             if (slot.preset === "spotify") return spotify(slot, index);
-            var text = (key)=>{
-                var _slot_key;
-                return String((_slot_key = slot[key]) !== null && _slot_key !== void 0 ? _slot_key : "").trim();
+            var LIMITS = {
+                button1Text: 32,
+                button2Text: 32,
+                button1Url: 512,
+                button2Url: 512,
+                streamUrl: 512,
+                appId: 24
             };
+            var text = (key)=>{
+                var _slot_key, _LIMITS_key;
+                return String((_slot_key = slot[key]) !== null && _slot_key !== void 0 ? _slot_key : "").trim().slice(0, (_LIMITS_key = LIMITS[key]) !== null && _LIMITS_key !== void 0 ? _LIMITS_key : 128);
+            };
+            var web = (url)=>/^https?:\/\/[^\s/]+\.[^\s/]+/i.test(url) ? url : "";
             var _PRESETS_slot_preset;
             var [label, presetType, presetApp, site, presetDevice] = (_PRESETS_slot_preset = PRESETS[slot.preset]) !== null && _PRESETS_slot_preset !== void 0 ? _PRESETS_slot_preset : PRESETS.none;
             var name = text("name") || (slot.preset !== "none" ? label : "");
             if (!name) return null;
-            var appId = text("appId") || presetApp || "0";
+            var appId = /^\d{5,24}$/.test(text("appId")) ? text("appId") : presetApp || "0";
             var assetApp = appId !== "0" ? appId : ASSET_APP;
             var extra = EXTRA[slot.preset];
             var _extra_image;
@@ -712,6 +1056,7 @@ var customRpc = (()=>{
                 image(assetApp, text("smallImage"))
             ]);
             var type = slot.type === "auto" ? presetType : Number(slot.type);
+            var episode = slot.preset === "crunchyroll" ? crEpisode(text("episode")) : "";
             var platform = presetDevice || void 0;
             var mine = [
                 1,
@@ -721,27 +1066,29 @@ var customRpc = (()=>{
                     text("button".concat(n, "Url"))
                 ]).filter((param)=>{
                 var [t, url] = param;
-                return t && /^https?:\/\//.test(url);
+                return t && web(url);
             });
             var _extra_buttons;
             var buttons = mine.length ? mine : (_extra_buttons = extra === null || extra === void 0 ? void 0 : extra.buttons) !== null && _extra_buttons !== void 0 ? _extra_buttons : [];
             return {
                 name,
                 // A device status with no application (VRChat, Meta Quest) is just the name and the device, with no ID at all
-                application_id: appId === "0" && platform ? void 0 : appId,
+                application_id: appId !== "0" ? appId : [
+                    large,
+                    small
+                ].some((v)=>typeof v === "string" && v.startsWith("mp:")) ? ASSET_APP : platform ? void 0 : appId,
                 type,
-                url: type === 1 ? text("streamUrl") || void 0 : void 0,
+                // A Streaming status with no link is drawn as plain "Playing", so one is filled in, as rpc.py does
+                url: type === 1 ? web(text("streamUrl")) || (slot.preset === "youtube" ? "https://www.youtube.com/watch?v=dQw4w9WgXcQ" : "https://twitch.tv/directory") : void 0,
                 // "Instance" means a match that will end, which a console or headset status isn't
                 flags: platform ? void 0 : 1,
                 platform,
-                details: text("details") || void 0,
-                state: text("state") || void 0,
-                timestamps: slot.showElapsed ? {
-                    start: starts[index]
-                } : void 0,
+                details: pad(text("details")),
+                state: pad(episode || text("state")),
+                timestamps: times(slot, index),
                 assets: {
                     large_image: large,
-                    large_text: large ? text("largeText") || void 0 : void 0,
+                    large_text: large ? episode.slice(0, 32) || text("largeText") || void 0 : void 0,
                     small_image: small,
                     small_text: small ? text("smallText") || void 0 : void 0
                 },
@@ -760,7 +1107,10 @@ var customRpc = (()=>{
     }
     var send = (index, activity)=>FluxDispatcher.dispatch({
             type: "LOCAL_ACTIVITY_UPDATE",
-            activity,
+            activity: Object.keys(activity).length ? _object_spread_props(_object_spread({}, activity), {
+                id: "customrpc-".concat(index)
+            }) : activity,
+            pid: 9e4 + index,
             socketId: "".concat(SOCKET, ":").concat(index)
         });
     function update() {
@@ -775,6 +1125,7 @@ var customRpc = (()=>{
                 })));
             if (!running || current !== generation) return;
             activities.forEach((activity, i)=>{
+                sent[i] = activity;
                 if (activity) {
                     live.add(i);
                     send(i, activity);
@@ -787,9 +1138,33 @@ var customRpc = (()=>{
             if (ends.length) loop = setTimeout(update, Math.max(1e3, Math.min(...ends) - Date.now() + 500));
         })();
     }
+    var PRESET_RESET = [
+        "episode",
+        "start",
+        "end",
+        "name",
+        "type",
+        "appId",
+        "largeImage",
+        "largeText",
+        "smallImage",
+        "smallText",
+        "streamUrl",
+        "button1Text",
+        "button1Url",
+        "button2Text",
+        "button2Url",
+        "track",
+        "length"
+    ];
+    function applyNow() {
+        clearTimeout(timer);
+        if (running) update().catch((e)=>vendetta.logger.error("CustomRPC failed", e));
+    }
     function change(index, key, value) {
+        if (key === "preset" && store.slots[index].preset !== value) PRESET_RESET.forEach((k)=>store.slots[index][k] = DEFAULTS[k]);
         store.slots[index][key] = value;
-        if (key === "preset" || key === "track" || key === "on") starts[index] = Date.now();
+        if (key === "preset" || key === "track" || key === "on" || key === "start" || key === "end") starts[index] = Date.now();
         if (!running) return;
         clearTimeout(timer);
         timer = setTimeout(update, 1500);
@@ -820,6 +1195,43 @@ var customRpc = (()=>{
             });
         }));
     }
+    function hint(key, value) {
+        if (!value) return "";
+        if (key === "appId") return /^\d{5,24}$/.test(value) ? "" : "Not used: an application ID is only digits";
+        if (/Url$|^streamUrl$/.test(key)) return /^https?:\/\/[^\s/]+\.[^\s/]+/i.test(value) ? "" : "Not used: the link must start with https://";
+        if (/Image$/.test(key)) return /^(https?:\/\/|mp:|spotify:|[\w-]+$)/.test(value) ? "" : "Not used: use a link that starts with https://";
+        if (key === "start" || key === "end") return moment(value) ? "" : "Not used: write it like 1:30, 5m, 2h or 2026-12-15 20:00";
+        if (key === "length") return /^\d{1,2}(:\d{1,2}){0,2}$/.test(value) ? "" : "Not used: write it like 3:25";
+        return "";
+    }
+    function savePreset(index) {
+        var _PRESETS_slot_preset;
+        var slot = store.slots[index];
+        var label = String(slot.name || ((_PRESETS_slot_preset = PRESETS[slot.preset]) === null || _PRESETS_slot_preset === void 0 ? void 0 : _PRESETS_slot_preset[0]) || "").trim().slice(0, 40) || "RPC ".concat(index + 1);
+        var data = {};
+        for(var key in DEFAULTS)if (key !== "on") data[key] = slot[key];
+        var list = savedPresets();
+        var at = list.findIndex((p)=>p.label === label);
+        if (at >= 0) list[at] = {
+            label,
+            data
+        };
+        else if (list.length < 20) list.push({
+            label,
+            data
+        });
+        else return ReactNative.Alert.alert("Too many", "Remove a saved preset before saving another.");
+        writeSaved(list);
+        ReactNative.Alert.alert("Saved", '"'.concat(label, '" is in your saved presets.'));
+    }
+    function loadPreset(index, saved) {
+        var _saved_data = saved.data, { preset } = _saved_data, rest = _object_without_properties(_saved_data, [
+            "preset"
+        ]);
+        change(index, "preset", PRESETS[preset] ? preset : "none");
+        for(var key in DEFAULTS)if (key !== "on" && key !== "preset" && key in rest) change(index, key, rest[key]);
+        change(index, "on", true);
+    }
     function summary(slot) {
         var _PRESETS_slot_preset;
         var _slot_name;
@@ -830,7 +1242,8 @@ var customRpc = (()=>{
     function Settings() {
         vendetta.storage.useProxy(store);
         var [index, setIndex] = React.useState(0);
-        var slot = store.slots[index];
+        var _store_slots_index;
+        var slot = (_store_slots_index = store.slots[index]) !== null && _store_slots_index !== void 0 ? _store_slots_index : store.slots[index] = _object_spread({}, DEFAULTS);
         var isSpotify = slot.preset === "spotify";
         return /* @__PURE__ */ React.createElement(ReactNative.ScrollView, {
             contentContainerStyle: {
@@ -857,6 +1270,14 @@ var customRpc = (()=>{
             value: slot.on,
             onValueChange: (v)=>change(index, "on", v)
         }), /* @__PURE__ */ React.createElement(TableRow, {
+            label: "Show what is being sent",
+            subLabel: "For finding out why a preset looks wrong",
+            onPress: ()=>ReactNative.Alert.alert("RPC ".concat(index + 1), (sent[index] ? JSON.stringify(sent[index], null, 1) : "Nothing is being sent (it is off or empty)") + (problems.length ? "\n\nProblems:\n".concat(problems.join("\n")) : ""))
+        }), /* @__PURE__ */ React.createElement(TableRow, {
+            label: "Apply now",
+            subLabel: "Changes apply by themselves after a moment",
+            onPress: applyNow
+        }), /* @__PURE__ */ React.createElement(TableRow, {
             label: "Clear this RPC",
             onPress: ()=>Object.entries(DEFAULTS).forEach((param)=>{
                     var [key, value] = param;
@@ -874,7 +1295,47 @@ var customRpc = (()=>{
                 ];
             }),
             onPick: (v)=>change(index, "preset", v)
-        }), !isSpotify && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Choice, {
+        }), slot.preset === "crunchyroll" && /* @__PURE__ */ React.createElement(Stack, {
+            key: "episode".concat(index),
+            spacing: 4
+        }, /* @__PURE__ */ React.createElement(Text, {
+            variant: "text-sm/semibold"
+        }, "Episode (S2E5 - Title, 2x5 or Ep 5)"), /* @__PURE__ */ React.createElement(TextInput, {
+            value: slot.episode,
+            onChange: (v)=>change(index, "episode", v)
+        })), /* @__PURE__ */ React.createElement(TableRowGroup, {
+            title: "Saved presets"
+        }, /* @__PURE__ */ React.createElement(TableRow, {
+            label: "Save this RPC as a preset",
+            subLabel: "Named after its name; saving again replaces it",
+            onPress: ()=>savePreset(index)
+        }), savedPresets().map((p, i)=>/* @__PURE__ */ React.createElement(TableRow, {
+                key: "".concat(i).concat(p.label),
+                label: p.label,
+                subLabel: "Tap to use in RPC ".concat(index + 1),
+                onPress: ()=>ReactNative.Alert.alert(p.label, void 0, [
+                        {
+                            text: "Cancel",
+                            style: "cancel"
+                        },
+                        {
+                            text: "Delete",
+                            style: "destructive",
+                            onPress: ()=>writeSaved(savedPresets().filter((_, at)=>at !== i))
+                        },
+                        {
+                            text: "Use in RPC ".concat(index + 1),
+                            onPress: ()=>loadPreset(index, p)
+                        }
+                    ])
+            }))), isSpotify && /* @__PURE__ */ React.createElement(TableRowGroup, {
+            title: "Spotify card"
+        }, /* @__PURE__ */ React.createElement(TableSwitchRow, {
+            label: "Use Discord's own Spotify card",
+            subLabel: "Needs a real track link and shows only on some Discords. Off shows the Spotify logo and cover on every Discord.",
+            value: !!slot.realCard,
+            onValueChange: (v)=>change(index, "realCard", v)
+        })), !isSpotify && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Choice, {
             key: "type".concat(index),
             title: "Activity type",
             value: slot.type,
@@ -888,6 +1349,7 @@ var customRpc = (()=>{
             onValueChange: (v)=>change(index, "showElapsed", v)
         }))), (isSpotify ? SPOTIFY_FIELDS : FIELDS).map((param)=>{
             var [key, label] = param;
+            var _slot_key, _slot_key1;
             return /* @__PURE__ */ React.createElement(Stack, {
                 key: "".concat(index).concat(isSpotify).concat(key),
                 spacing: 4
@@ -896,23 +1358,108 @@ var customRpc = (()=>{
             }, label), /* @__PURE__ */ React.createElement(TextInput, {
                 value: slot[key],
                 onChange: (v)=>change(index, key, v)
-            }));
+            }), hint(key, String((_slot_key = slot[key]) !== null && _slot_key !== void 0 ? _slot_key : "").trim()) ? /* @__PURE__ */ React.createElement(Text, {
+                variant: "text-sm/medium",
+                color: "text-danger"
+            }, hint(key, String((_slot_key1 = slot[key]) !== null && _slot_key1 !== void 0 ? _slot_key1 : "").trim())) : null);
         })));
     }
+    var ReactComponent = React.Component;
+    var Guard = /*#__PURE__*/ function(ReactComponent) {
+        "use strict";
+        _inherits(Guard, ReactComponent);
+        function Guard() {
+            _class_call_check(this, Guard);
+            var _this;
+            _this = _call_super(this, Guard, arguments);
+            __publicField(_this, "state", {
+                error: null
+            });
+            return _this;
+        }
+        _create_class(Guard, [
+            {
+                key: "render",
+                value: function render() {
+                    var { error } = this.state;
+                    if (!error) return this.props.children;
+                    var _error_name, _error_message, _error_stack;
+                    var text = "".concat((_error_name = error === null || error === void 0 ? void 0 : error.name) !== null && _error_name !== void 0 ? _error_name : "Error", ": ").concat((_error_message = error === null || error === void 0 ? void 0 : error.message) !== null && _error_message !== void 0 ? _error_message : error, "\n\n").concat(String((_error_stack = error === null || error === void 0 ? void 0 : error.stack) !== null && _error_stack !== void 0 ? _error_stack : "").split("\n").slice(0, 12).join("\n"));
+                    return /* @__PURE__ */ React.createElement(ReactNative.ScrollView, {
+                        contentContainerStyle: {
+                            padding: 16
+                        }
+                    }, /* @__PURE__ */ React.createElement(Stack, {
+                        spacing: 12
+                    }, /* @__PURE__ */ React.createElement(Text, {
+                        variant: "heading-lg/bold"
+                    }, "CustomRpc+'s settings hit a problem"), /* @__PURE__ */ React.createElement(Text, {
+                        variant: "text-sm/medium",
+                        selectable: true
+                    }, text), /* @__PURE__ */ React.createElement(TableRowGroup, {
+                        title: "Try this"
+                    }, /* @__PURE__ */ React.createElement(TableRow, {
+                        label: "Open the settings again",
+                        onPress: ()=>this.setState({
+                                error: null
+                            })
+                    }), /* @__PURE__ */ React.createElement(TableRow, {
+                        label: "Reset everything and start clean",
+                        subLabel: "Clears all 5 RPCs and the saved presets",
+                        onPress: ()=>{
+                            store.slots = Array.from({
+                                length: SLOTS
+                            }, ()=>_object_spread({}, DEFAULTS));
+                            store.savedJson = "[]";
+                            this.setState({
+                                error: null
+                            });
+                        }
+                    }))));
+                }
+            }
+        ], [
+            {
+                key: "getDerivedStateFromError",
+                value: function getDerivedStateFromError(error) {
+                    return {
+                        error
+                    };
+                }
+            }
+        ]);
+        return Guard;
+    }(ReactComponent);
+    var reconnect;
+    var onConnect = ()=>{
+        clearTimeout(reconnect);
+        reconnect = setTimeout(()=>{
+            live.clear();
+            if (running) update().catch((e)=>vendetta.logger.error("CustomRPC failed", e));
+        }, 3e3);
+    };
     var index_default = {
         onLoad () {
+            var _FluxDispatcher_subscribe;
             running = true;
+            (_FluxDispatcher_subscribe = FluxDispatcher.subscribe) === null || _FluxDispatcher_subscribe === void 0 ? void 0 : _FluxDispatcher_subscribe.call(FluxDispatcher, "CONNECTION_OPEN", onConnect);
             for(var i = 0; i < SLOTS; i++)starts[i] = Date.now();
             update().catch((e)=>vendetta.logger.error("CustomRPC failed", e));
         },
         onUnload () {
+            var _FluxDispatcher_unsubscribe;
             running = false;
+            (_FluxDispatcher_unsubscribe = FluxDispatcher.unsubscribe) === null || _FluxDispatcher_unsubscribe === void 0 ? void 0 : _FluxDispatcher_unsubscribe.call(FluxDispatcher, "CONNECTION_OPEN", onConnect);
+            clearTimeout(reconnect);
             clearTimeout(timer);
             clearTimeout(loop);
             live.forEach((i)=>send(i, {}));
             live.clear();
         },
-        settings: Settings
+        settings: ()=>{
+            var View = Guard;
+            return /* @__PURE__ */ React.createElement(View, null, /* @__PURE__ */ React.createElement(Settings, null));
+        }
     };
     return __toCommonJS(index_exports);
 })();
