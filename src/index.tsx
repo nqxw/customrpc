@@ -490,6 +490,33 @@ function summary(slot: any) {
     return !what ? "Empty" : slot.on ? what : `${what} (off)`;
 }
 
+/**
+ * A text box that keeps what is typed in its own state. A box fed straight from the saved settings can hand the old text
+ * back while the save is still going through, which erased each letter as it was typed. It follows the saved value only
+ * when that changed from somewhere else (Clear, a preset, a saved preset).
+ */
+function Field({ index, name, label, value, note }: { index: number; name: string; label: string; value: unknown; note?: string; }) {
+    const saved = value == null ? "" : String(value);
+    const [text, setText] = React.useState(saved);
+    const mine = React.useRef(saved);
+    React.useEffect(() => {
+        if (saved !== mine.current) {
+            mine.current = saved;
+            setText(saved);
+        }
+    }, [saved]);
+    return <Stack spacing={4}>
+        <Text variant="text-sm/semibold">{label}</Text>
+        <TextInput value={text} onChange={(v: string) => {
+            const next = typeof v === "string" ? v : String(v ?? "");
+            mine.current = next;
+            setText(next);
+            change(index, name, next);
+        }} />
+        {note ? <Text variant="text-sm/medium" color="text-danger">{note}</Text> : null}
+    </Stack>;
+}
+
 function Settings() {
     vendetta.storage.useProxy(store);
     const [index, setIndex] = React.useState(0);
@@ -497,7 +524,7 @@ function Settings() {
     const isSpotify = slot.preset === "spotify";
     return <ReactNative.ScrollView contentContainerStyle={{ padding: 16 }}>
         <Stack spacing={16}>
-            <TableRowGroup title="Your RPCs (tap one to edit it)">
+            <TableRowGroup title="Your RPCs (tap one to edit it) · build 2026-12-15 c">
                 {Array.from({ length: SLOTS }, (_, i) => <TableRow key={i} label={`RPC ${i + 1}`} subLabel={summary(store.slots[i])}
                     trailing={i === index ? <RN.Text style={{ color: "#23a55a", fontSize: 18, fontWeight: "700" }}>✓</RN.Text> : undefined} onPress={() => setIndex(i)} />)}
             </TableRowGroup>
@@ -509,10 +536,7 @@ function Settings() {
                 <TableRow label="Clear this RPC" onPress={() => Object.entries(DEFAULTS).forEach(([key, value]) => change(index, key, value))} />
             </TableRowGroup>
             <Choice key={`preset${index}`} title="Preset" value={slot.preset} options={Object.entries(PRESETS).map(([v, [label]]) => [v, label])} onPick={v => change(index, "preset", v)} />
-            {slot.preset === "crunchyroll" && <Stack key={`episode${index}`} spacing={4}>
-                <Text variant="text-sm/semibold">Episode (S2E5 - Title, 2x5 or Ep 5)</Text>
-                <TextInput value={slot.episode} onChange={(v: string) => change(index, "episode", v)} />
-            </Stack>}
+            {slot.preset === "crunchyroll" ? <Field key={`episode${index}`} index={index} name="episode" label="Episode (S2E5 - Title, 2x5 or Ep 5)" value={slot.episode} /> : null}
             <TableRowGroup title="Saved presets">
                 <TableRow label="Save this RPC as a preset" subLabel="Named after its name; saving again replaces it" onPress={() => savePreset(index)} />
                 {savedPresets().map((p, i) => <TableRow key={`${i}${p.label}`} label={p.label} subLabel={`Tap to use in RPC ${index + 1}`}
@@ -531,11 +555,7 @@ function Settings() {
                     <TableSwitchRow label="Show elapsed time" value={slot.showElapsed} onValueChange={(v: boolean) => change(index, "showElapsed", v)} />
                 </TableRowGroup>
             </>}
-            {(isSpotify ? SPOTIFY_FIELDS : FIELDS).map(([key, label]) => <Stack key={`${index}${isSpotify}${key}`} spacing={4}>
-                <Text variant="text-sm/semibold">{label}</Text>
-                <TextInput value={slot[key]} onChange={(v: string) => change(index, key, v)} />
-                {hint(key, String(slot[key] ?? "").trim()) ? <Text variant="text-sm/medium" color="text-danger">{hint(key, String(slot[key] ?? "").trim())}</Text> : null}
-            </Stack>)}
+            {(isSpotify ? SPOTIFY_FIELDS : FIELDS).map(([key, label]) => <Field key={`${index}${isSpotify}${key}`} index={index} name={key} label={label} value={slot[key]} note={hint(key, String(slot[key] ?? "").trim()) || undefined} />)}
         </Stack>
     </ReactNative.ScrollView>;
 }
