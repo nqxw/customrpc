@@ -1367,6 +1367,36 @@ var customRpc = (()=>{
         var what = slot.preset === "spotify" ? "Spotify" : name || (slot.preset !== "none" ? (_PRESETS_slot_preset = PRESETS[slot.preset]) === null || _PRESETS_slot_preset === void 0 ? void 0 : _PRESETS_slot_preset[0] : "");
         return !what ? "Empty" : slot.on ? what : "".concat(what, " (off)");
     }
+    function Field(param) {
+        var { index, name, label, value, note } = param;
+        var saved = value == null ? "" : String(value);
+        var [text, setText] = React.useState(saved);
+        var mine = React.useRef(saved);
+        React.useEffect(()=>{
+            if (saved !== mine.current) {
+                mine.current = saved;
+                setText(saved);
+            }
+        }, [
+            saved
+        ]);
+        return /* @__PURE__ */ React.createElement(Stack, {
+            spacing: 4
+        }, /* @__PURE__ */ React.createElement(Text, {
+            variant: "text-sm/semibold"
+        }, label), /* @__PURE__ */ React.createElement(TextInput, {
+            value: text,
+            onChange: (v)=>{
+                var next = typeof v === "string" ? v : String(v !== null && v !== void 0 ? v : "");
+                mine.current = next;
+                setText(next);
+                change(index, name, next);
+            }
+        }), note ? /* @__PURE__ */ React.createElement(Text, {
+            variant: "text-sm/medium",
+            color: "text-danger"
+        }, note) : null);
+    }
     function Settings() {
         vendetta.storage.useProxy(store);
         var [index, setIndex] = React.useState(0);
@@ -1380,7 +1410,7 @@ var customRpc = (()=>{
         }, /* @__PURE__ */ React.createElement(Stack, {
             spacing: 16
         }, /* @__PURE__ */ React.createElement(TableRowGroup, {
-            title: "Your RPCs (tap one to edit it)"
+            title: "Your RPCs (tap one to edit it) \xB7 build 2026-12-15 c"
         }, Array.from({
             length: SLOTS
         }, (_, i)=>/* @__PURE__ */ React.createElement(TableRow, {
@@ -1427,15 +1457,13 @@ var customRpc = (()=>{
                 ];
             }),
             onPick: (v)=>change(index, "preset", v)
-        }), slot.preset === "crunchyroll" && /* @__PURE__ */ React.createElement(Stack, {
+        }), slot.preset === "crunchyroll" ? /* @__PURE__ */ React.createElement(Field, {
             key: "episode".concat(index),
-            spacing: 4
-        }, /* @__PURE__ */ React.createElement(Text, {
-            variant: "text-sm/semibold"
-        }, "Episode (S2E5 - Title, 2x5 or Ep 5)"), /* @__PURE__ */ React.createElement(TextInput, {
-            value: slot.episode,
-            onChange: (v)=>change(index, "episode", v)
-        })), /* @__PURE__ */ React.createElement(TableRowGroup, {
+            index,
+            name: "episode",
+            label: "Episode (S2E5 - Title, 2x5 or Ep 5)",
+            value: slot.episode
+        }) : null, /* @__PURE__ */ React.createElement(TableRowGroup, {
             title: "Saved presets"
         }, /* @__PURE__ */ React.createElement(TableRow, {
             label: "Save this RPC as a preset",
@@ -1481,19 +1509,15 @@ var customRpc = (()=>{
             onValueChange: (v)=>change(index, "showElapsed", v)
         }))), (isSpotify ? SPOTIFY_FIELDS : FIELDS).map((param)=>{
             var [key, label] = param;
-            var _slot_key, _slot_key1;
-            return /* @__PURE__ */ React.createElement(Stack, {
+            var _slot_key;
+            return /* @__PURE__ */ React.createElement(Field, {
                 key: "".concat(index).concat(isSpotify).concat(key),
-                spacing: 4
-            }, /* @__PURE__ */ React.createElement(Text, {
-                variant: "text-sm/semibold"
-            }, label), /* @__PURE__ */ React.createElement(TextInput, {
+                index,
+                name: key,
+                label,
                 value: slot[key],
-                onChange: (v)=>change(index, key, v)
-            }), hint(key, String((_slot_key = slot[key]) !== null && _slot_key !== void 0 ? _slot_key : "").trim()) ? /* @__PURE__ */ React.createElement(Text, {
-                variant: "text-sm/medium",
-                color: "text-danger"
-            }, hint(key, String((_slot_key1 = slot[key]) !== null && _slot_key1 !== void 0 ? _slot_key1 : "").trim())) : null);
+                note: hint(key, String((_slot_key = slot[key]) !== null && _slot_key !== void 0 ? _slot_key : "").trim()) || void 0
+            });
         })));
     }
     var ReactComponent = React.Component;
