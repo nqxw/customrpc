@@ -124,18 +124,18 @@ const EXTRA: Record<string, { image?: string; asset?: string; buttons?: string[]
 const TYPES = [["auto", "From the preset"], ["0", "Playing"], ["1", "Streaming"], ["2", "Listening to"], ["3", "Watching"], ["5", "Competing in"]];
 const FIELDS = [
     ["name", "Name (blank uses the preset's)"], ["details", "Details"], ["state", "State"], ["streamUrl", "Stream link (for Streaming)"],
-    ["start", "Start: how far in it already is (1:30, 90s, 1h30m), or a date like 2026-12-15 20:00"],
-    ["end", "End: the full length, so the bar ends there (3:45, 45m), or a date like 2026-12-15 22:00"],
+    ["start", "Start: how far in it already is (00:01:30, 1:30, 90s, 1h30m), or a date like 2026-12-15 20:00"],
+    ["end", "End: the full length, so the bar ends there (00:03:45, 3:45, 45m), or a date like 2026-12-15 22:00"],
     ["largeImage", "Large image link"], ["largeText", "Large image text"], ["smallImage", "Small image link"], ["smallText", "Small image text"],
     ["button1Text", "First button text"], ["button1Url", "First button link"], ["button2Text", "Second button text"], ["button2Url", "Second button link"],
     ["appId", "Application ID (blank uses the preset's)"],
 ];
 // The Spotify preset has its own fields: Discord draws that card itself
 const SPOTIFY_FIELDS = [
-    ["start", "Start: how far into the song you are (1:30), or a date like 2026-12-15 20:00"],
-    ["end", "End: the song's full length (3:45), or a date like 2026-12-15 22:00"],
+    ["start", "Start: how far into the song you are (00:01:30 or 1:30), or a date like 2026-12-15 20:00"],
+    ["end", "End: the song's full length (00:03:45 or 3:45), or a date like 2026-12-15 22:00"],
     ["track", "Spotify track link (fills in the title and cover)"], ["details", "Song title (blank uses the track's)"], ["state", "Artist"],
-    ["largeText", "Album"], ["length", "Track length, like 3:25"], ["largeImage", "Cover image link (blank uses the track's)"],
+    ["largeText", "Album"], ["length", "Track length, like 3:25 or 00:03:25"], ["largeImage", "Cover image link (blank uses the track's)"],
 ];
 const DEFAULTS: Record<string, unknown> = { episode: "", realCard: false, on: true, preset: "none", type: "auto", showElapsed: true, ...Object.fromEntries([...FIELDS, ...SPOTIFY_FIELDS].map(([key]) => [key, ""])) };
 
@@ -218,9 +218,9 @@ async function trackInfo(id: string) {
 }
 
 function seconds(value: string) {
-    const parts = value.split(":").map(Number);
-    const total = parts.reduce((sum, n) => sum * 60 + n, 0);
-    return total >= 1 && total < 86400 ? total : 210;
+    // Written like 3:25, 03:25, 00:03:25, 205 or 3m25s; anything else falls back to a typical song length
+    const m = moment(value);
+    return m && "seconds" in m && m.seconds >= 1 && m.seconds < 86400 ? Math.round(m.seconds) : 210;
 }
 
 /**
@@ -228,7 +228,8 @@ function seconds(value: string) {
  * Returns seconds for a length, or a time in milliseconds for a date; nothing when it isn't either.
  */
 function moment(value: string): { seconds: number; } | { at: number; } | undefined {
-    const text = value.trim().toLowerCase();
+    // Tolerates full-width digits and colons, a comma as the decimal point, stray spaces, and a leading + (1 : 30, 00:00:00)
+    const text = value.normalize("NFKC").trim().toLowerCase().replace(/\s*:\s*/g, ":").replace(/^\+/, "").replace(/(\d),(\d)/g, "$1.$2");
     if (!text || ["clear", "none", "off", "-", "reset"].includes(text)) return undefined;
     if (["start", "now", "up"].includes(text)) return { seconds: 0 };
     const date = /^(\d{4})-(\d{2})-(\d{2})(?:[ t](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/.exec(text);
@@ -239,10 +240,11 @@ function moment(value: string): { seconds: number; } | { at: number; } | undefin
     }
     let seconds: number;
     if (text.includes(":")) {
-        // 1:30, 1:02:03; a part past 59 carries over, so 99:99 still works
+        // 1:30, 01:02:03, 1:00:00:00 (days); a part past 59 carries over, so 99:99 still works
         const parts = text.split(":");
-        if (parts.length > 3 || !parts.every(p => /^\d+(\.\d+)?$/.test(p))) return undefined;
-        seconds = parts.reduce((total, p) => total * 60 + Number(p), 0);
+        if (parts.length > 4 || !parts.every(p => /^\d+(\.\d+)?$/.test(p))) return undefined;
+        const nums = parts.map(Number);
+        seconds = nums.length === 4 ? nums[0] * 86400 + (nums[1] * 60 + nums[2]) * 60 + nums[3] : nums.reduce((total, n) => total * 60 + n, 0);
     } else {
         // 1h30m, 90m, 45s, 1d
         const units = /^(?:(\d+(?:\.\d+)?)d)?(?:(\d+(?:\.\d+)?)h)?(?:(\d+(?:\.\d+)?)m)?(?:(\d+(?:\.\d+)?)s)?$/.exec(text);
@@ -457,8 +459,12 @@ function hint(key: string, value: string) {
     if (key === "appId") return /^\d{5,24}$/.test(value) ? "" : "Not used: an application ID is only digits";
     if (/Url$|^streamUrl$/.test(key)) return /^https?:\/\/[^\s/]+\.[^\s/]+/i.test(value) ? "" : "Not used: the link must start with https://";
     if (/Image$/.test(key)) return /^(https?:\/\/|mp:|spotify:|[\w-]+$)/.test(value) ? "" : "Not used: use a link that starts with https://";
-    if (key === "start" || key === "end") return moment(value) ? "" : "Not used: write it like 1:30, 5m, 2h or 2026-12-15 20:00";
-    if (key === "length") return /^\d{1,2}(:\d{1,2}){0,2}$/.test(value) ? "" : "Not used: write it like 3:25";
+    if (key === "start" || key === "end") {
+        const m = moment(value);
+        if (!m) return /^(clear|none|off|-|reset)$/i.test(value) ? "" : "Not used: write it like 00:03:25, 1:30, 5m, 2h or 2026-12-15 20:00";
+        return key === "end" && "seconds" in m && m.seconds === 0 ? "Not used: an end of 0 is already over" : "";
+    }
+    if (key === "length") { const m = moment(value); return m && "seconds" in m && m.seconds >= 1 && m.seconds < 86400 ? "" : "Not used: write it like 3:25 or 00:03:25"; }
     return "";
 }
 
