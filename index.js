@@ -919,7 +919,6 @@ var customRpc = (()=>{
                 if (!userId) return null;
                 var cover2 = ownCover ? "spotify:".concat(ownCover) : own ? yield image(ASSET_APP, own) : "spotify:".concat(coverHash);
                 return {
-                    id: "spotify:1",
                     name: "Spotify",
                     type: 2,
                     party: {
@@ -927,7 +926,7 @@ var customRpc = (()=>{
                     },
                     session_id: (_bunny_metro_findByStoreName1 = bunny.metro.findByStoreName("AuthenticationStore")) === null || _bunny_metro_findByStoreName1 === void 0 ? void 0 : (_bunny_metro_findByStoreName_getSessionId = _bunny_metro_findByStoreName1.getSessionId) === null || _bunny_metro_findByStoreName_getSessionId === void 0 ? void 0 : _bunny_metro_findByStoreName_getSessionId.call(_bunny_metro_findByStoreName1),
                     sync_id: track,
-                    flags: track ? 48 : void 0,
+                    flags: 48,
                     details: title,
                     state: pad(text("state")),
                     timestamps,
@@ -1070,9 +1069,14 @@ var customRpc = (()=>{
             };
         })();
     }
+    var isSpotifyCard = (a)=>{
+        var _a_party;
+        var _a_party_id;
+        return (a === null || a === void 0 ? void 0 : a.name) === "Spotify" && (a === null || a === void 0 ? void 0 : a.type) === 2 && String((_a_party_id = a === null || a === void 0 ? void 0 : (_a_party = a.party) === null || _a_party === void 0 ? void 0 : _a_party.id) !== null && _a_party_id !== void 0 ? _a_party_id : "").startsWith("spotify:");
+    };
     var send = (index, activity)=>FluxDispatcher.dispatch({
             type: "LOCAL_ACTIVITY_UPDATE",
-            activity: Object.keys(activity).length ? _object_spread({
+            activity: Object.keys(activity).length && !isSpotifyCard(activity) ? _object_spread({
                 id: "customrpc-".concat(index)
             }, activity) : activity,
             pid: 9e4 + index,

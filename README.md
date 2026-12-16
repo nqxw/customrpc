@@ -15,4 +15,4 @@ Presets never add buttons of their own. Only the buttons you write in the Button
 
 ## Spotify
 
-The Spotify preset is Discord's own Spotify card by default: "Listening to Spotify" with the Spotify mark after it, the song, artist, cover and bar, and a Play on Spotify button when you give a track link. That card draws its own button, so your button fields don't apply to it. Turn on "Show the Spotify logo and cover as pictures" for a plain status with the logo and cover as pictures that can carry your own buttons.
+The Spotify preset is Discord's own Spotify card by default, sent in the same shape rpc.py uses (the name Spotify, Listening, no application, no id of its own, flags 48, a spotify: party and cover): "Listening to Spotify" with the Spotify mark after it, the song, artist, cover and bar, and a Play on Spotify button when you give a track link. That card draws its own button, so your button fields don't apply to it. Turn on "Show the Spotify logo and cover as pictures" for a plain status with the logo and cover as pictures that can carry your own buttons.
