@@ -314,18 +314,17 @@ async function spotify(slot: any, index: number) {
     const title = pad(text("details") || info.title || "Spotify");
 
     if (!slot.appCard) {
-        // Discord's own Spotify card, with the Spotify mark after "Listening to Spotify" and the cover from Spotify itself.
-        // It is the card Discord draws for the real thing, which is known by this id
+        // Discord's own Spotify card, in the shape rpc.py sends it: the name Spotify, Listening, no application, flags 48, a
+        // party of spotify:<your id> and a spotify: cover. It carries no id of its own, so Discord treats it as Spotify
         if (!userId) return null;
         const cover = ownCover ? `spotify:${ownCover}` : own ? await image(ASSET_APP, own) : `spotify:${coverHash}`;
         return {
-            id: "spotify:1",
             name: "Spotify",
             type: 2,
             party: { id: `spotify:${userId}` },
             session_id: bunny.metro.findByStoreName("AuthenticationStore")?.getSessionId?.(),
             sync_id: track,
-            flags: track ? 48 : undefined,
+            flags: 48,
             details: title,
             state: pad(text("state")),
             timestamps,
@@ -414,8 +413,11 @@ async function build(slot: any, index: number) {
     };
 }
 
+/** Discord's own Spotify card is sent as it is, with no id added, like rpc.py sends it */
+const isSpotifyCard = (a: any) => a?.name === "Spotify" && a?.type === 2 && String(a?.party?.id ?? "").startsWith("spotify:");
+
 // Each slot is its own "connection", which is how Discord holds several activities at once
-const send = (index: number, activity: object) => FluxDispatcher.dispatch({ type: "LOCAL_ACTIVITY_UPDATE", activity: Object.keys(activity).length ? { id: `customrpc-${index}`, ...activity } : activity, pid: 90000 + index, socketId: `${SOCKET}:${index}` });
+const send = (index: number, activity: object) => FluxDispatcher.dispatch({ type: "LOCAL_ACTIVITY_UPDATE", activity: Object.keys(activity).length && !isSpotifyCard(activity) ? { id: `customrpc-${index}`, ...activity } : activity, pid: 90000 + index, socketId: `${SOCKET}:${index}` });
 
 async function update() {
     const current = ++generation;
