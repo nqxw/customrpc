@@ -756,11 +756,11 @@ var customRpc = (()=>{
         ],
         [
             "start",
-            "Start: how far in it already is (1:30, 90s, 1h30m), or a date like 2026-12-15 20:00"
+            "Start: how far in it already is (00:01:30, 1:30, 90s, 1h30m), or a date like 2026-12-15 20:00"
         ],
         [
             "end",
-            "End: the full length, so the bar ends there (3:45, 45m), or a date like 2026-12-15 22:00"
+            "End: the full length, so the bar ends there (00:03:45, 3:45, 45m), or a date like 2026-12-15 22:00"
         ],
         [
             "largeImage",
@@ -802,11 +802,11 @@ var customRpc = (()=>{
     var SPOTIFY_FIELDS = [
         [
             "start",
-            "Start: how far into the song you are (1:30), or a date like 2026-12-15 20:00"
+            "Start: how far into the song you are (00:01:30 or 1:30), or a date like 2026-12-15 20:00"
         ],
         [
             "end",
-            "End: the song's full length (3:45), or a date like 2026-12-15 22:00"
+            "End: the song's full length (00:03:45 or 3:45), or a date like 2026-12-15 22:00"
         ],
         [
             "track",
@@ -826,7 +826,7 @@ var customRpc = (()=>{
         ],
         [
             "length",
-            "Track length, like 3:25"
+            "Track length, like 3:25 or 00:03:25"
         ],
         [
             "largeImage",
@@ -968,12 +968,11 @@ var customRpc = (()=>{
         })();
     }
     function seconds(value) {
-        var parts2 = value.split(":").map(Number);
-        var total = parts2.reduce((sum, n)=>sum * 60 + n, 0);
-        return total >= 1 && total < 86400 ? total : 210;
+        var m = moment(value);
+        return m && "seconds" in m && m.seconds >= 1 && m.seconds < 86400 ? Math.round(m.seconds) : 210;
     }
     function moment(value) {
-        var text = value.trim().toLowerCase();
+        var text = value.normalize("NFKC").trim().toLowerCase().replace(/\s*:\s*/g, ":").replace(/^\+/, "").replace(/(\d),(\d)/g, "$1.$2");
         if (!text || [
             "clear",
             "none",
@@ -999,8 +998,9 @@ var customRpc = (()=>{
         var seconds2;
         if (text.includes(":")) {
             var parts2 = text.split(":");
-            if (parts2.length > 3 || !parts2.every((p)=>/^\d+(\.\d+)?$/.test(p))) return void 0;
-            seconds2 = parts2.reduce((total, p)=>total * 60 + Number(p), 0);
+            if (parts2.length > 4 || !parts2.every((p)=>/^\d+(\.\d+)?$/.test(p))) return void 0;
+            var nums = parts2.map(Number);
+            seconds2 = nums.length === 4 ? nums[0] * 86400 + (nums[1] * 60 + nums[2]) * 60 + nums[3] : nums.reduce((total, n)=>total * 60 + n, 0);
         } else {
             var units = /^(?:(\d+(?:\.\d+)?)d)?(?:(\d+(?:\.\d+)?)h)?(?:(\d+(?:\.\d+)?)m)?(?:(\d+(?:\.\d+)?)s)?$/.exec(text);
             if (units && (units[1] || units[2] || units[3] || units[4])) {
@@ -1328,8 +1328,15 @@ var customRpc = (()=>{
         if (key === "appId") return /^\d{5,24}$/.test(value) ? "" : "Not used: an application ID is only digits";
         if (/Url$|^streamUrl$/.test(key)) return /^https?:\/\/[^\s/]+\.[^\s/]+/i.test(value) ? "" : "Not used: the link must start with https://";
         if (/Image$/.test(key)) return /^(https?:\/\/|mp:|spotify:|[\w-]+$)/.test(value) ? "" : "Not used: use a link that starts with https://";
-        if (key === "start" || key === "end") return moment(value) ? "" : "Not used: write it like 1:30, 5m, 2h or 2026-12-15 20:00";
-        if (key === "length") return /^\d{1,2}(:\d{1,2}){0,2}$/.test(value) ? "" : "Not used: write it like 3:25";
+        if (key === "start" || key === "end") {
+            var m = moment(value);
+            if (!m) return /^(clear|none|off|-|reset)$/i.test(value) ? "" : "Not used: write it like 00:03:25, 1:30, 5m, 2h or 2026-12-15 20:00";
+            return key === "end" && "seconds" in m && m.seconds === 0 ? "Not used: an end of 0 is already over" : "";
+        }
+        if (key === "length") {
+            var m1 = moment(value);
+            return m1 && "seconds" in m1 && m1.seconds >= 1 && m1.seconds < 86400 ? "" : "Not used: write it like 3:25 or 00:03:25";
+        }
         return "";
     }
     function savePreset(index) {
