@@ -971,6 +971,7 @@ var customRpc = (()=>{
         var m = moment(value);
         return m && "seconds" in m && m.seconds >= 1 && m.seconds < 86400 ? Math.round(m.seconds) : 210;
     }
+    var MAX_SECONDS = Infinity;
     function moment(value) {
         var text = value.normalize("NFKC").trim().toLowerCase().replace(/\s*:\s*/g, ":").replace(/^\+/, "").replace(/(\d),(\d)/g, "$1.$2");
         if (!text || [
@@ -1010,7 +1011,7 @@ var customRpc = (()=>{
                 seconds2 = Number(text) >= 1e11 ? Number(text) / 1e3 : Number(text);
             } else return void 0;
         }
-        return Number.isFinite(seconds2) && seconds2 >= 0 && seconds2 <= 31536e3 ? {
+        return Number.isFinite(seconds2) && seconds2 >= 0 && seconds2 <= MAX_SECONDS ? {
             seconds: seconds2
         } : void 0;
     }
@@ -1030,8 +1031,10 @@ var customRpc = (()=>{
             }
             start !== null && start !== void 0 ? start : start = anchor;
         }
+        if (end !== void 0) end = Math.min(end, 864e13);
         if (end !== void 0 && (end <= Date.now() || start === void 0 || end <= start)) end = void 0;
         if (start !== void 0 && start > Date.now() + 366 * 864e5) start = void 0;
+        if (start !== void 0 && start < 1e3) start = 1e3;
         if (start === void 0 && !slot.showElapsed) return void 0;
         return {
             start: start !== null && start !== void 0 ? start : anchor,
@@ -1263,7 +1266,7 @@ var customRpc = (()=>{
                 var _a_timestamps;
                 return a === null || a === void 0 ? void 0 : (_a_timestamps = a.timestamps) === null || _a_timestamps === void 0 ? void 0 : _a_timestamps.end;
             }).filter(Boolean);
-            if (ends.length) loop = setTimeout(update, Math.max(1e3, Math.min(...ends) - Date.now() + 500));
+            if (ends.length) loop = setTimeout(update, Math.min(6 * 36e5, Math.max(1e3, Math.min(...ends) - Date.now() + 500)));
         })();
     }
     var PRESET_RESET = [
