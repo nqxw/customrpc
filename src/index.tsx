@@ -223,6 +223,9 @@ function seconds(value: string) {
     return m && "seconds" in m && m.seconds >= 1 && m.seconds < 86400 ? Math.round(m.seconds) : 210;
 }
 
+/** No limit on how long a length can be typed; only a number too big for a computer to hold (past 10^308) is refused */
+const MAX_SECONDS = Infinity;
+
 /**
  * A moment typed by hand: how long (1:30, 1:02:03, 90s, 5m, 2h, 1d) or a date and time (2026-12-15 20:00, in this phone's time).
  * Returns seconds for a length, or a time in milliseconds for a date; nothing when it isn't either.
@@ -255,7 +258,7 @@ function moment(value: string): { seconds: number; } | { at: number; } | undefin
             seconds = Number(text) >= 1e11 ? Number(text) / 1000 : Number(text);
         } else return undefined;
     }
-    return Number.isFinite(seconds) && seconds >= 0 && seconds <= 31_536_000 ? { seconds } : undefined;
+    return Number.isFinite(seconds) && seconds >= 0 && seconds <= MAX_SECONDS ? { seconds } : undefined;
 }
 
 /** The start and end of a status you set by hand. Both count from when you set them, so nothing drifts when it's sent again */
@@ -275,8 +278,12 @@ function times(slot: any, index: number) {
         start ??= anchor;
     }
     // An end that has passed, or comes before the start, isn't sent; the status keeps counting up instead
+    // The latest moment a date can hold, so an end of any size stays a valid time
+    if (end !== undefined) end = Math.min(end, 8.64e15);
     if (end !== undefined && (end <= Date.now() || start === undefined || end <= start)) end = undefined;
     if (start !== undefined && start > Date.now() + 366 * 86400000) start = undefined;
+    // A start that is further back than 1970 can't be drawn, so it stops at the earliest moment there is
+    if (start !== undefined && start < 1000) start = 1000;
     if (start === undefined && !slot.showElapsed) return undefined;
     return { start: start ?? anchor, end };
 }
@@ -424,7 +431,8 @@ async function update() {
         } else if (live.delete(i)) send(i, {});
     });
     const ends = activities.map((a: any) => a?.timestamps?.end).filter(Boolean);
-    if (ends.length) loop = setTimeout(update, Math.max(1000, Math.min(...ends) - Date.now() + 500));
+    // A timer can't be set further out than about 24 days (past that it would fire at once, over and over), so a far-off end is checked again in six hours
+    if (ends.length) loop = setTimeout(update, Math.min(6 * 3600_000, Math.max(1000, Math.min(...ends) - Date.now() + 500)));
 }
 
 // Leftovers from an earlier preset (its name, picture, ID, links) would override the new one, so a new preset starts clean
