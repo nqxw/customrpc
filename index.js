@@ -103,30 +103,6 @@ function _object_spread(target) {
     }
     return target;
 }
-function ownKeys(object, enumerableOnly) {
-    var keys = Object.keys(object);
-    if (Object.getOwnPropertySymbols) {
-        var symbols = Object.getOwnPropertySymbols(object);
-        if (enumerableOnly) {
-            symbols = symbols.filter(function(sym) {
-                return Object.getOwnPropertyDescriptor(object, sym).enumerable;
-            });
-        }
-        keys.push.apply(keys, symbols);
-    }
-    return keys;
-}
-function _object_spread_props(target, source) {
-    source = source != null ? source : {};
-    if (Object.getOwnPropertyDescriptors) {
-        Object.defineProperties(target, Object.getOwnPropertyDescriptors(source));
-    } else {
-        ownKeys(Object(source)).forEach(function(key) {
-            Object.defineProperty(target, key, Object.getOwnPropertyDescriptor(source, key));
-        });
-    }
-    return target;
-}
 function _object_without_properties(source, excluded) {
     if (source == null) return {};
     var target = _object_without_properties_loose(source, excluded);
@@ -537,179 +513,30 @@ var customRpc = (()=>{
         ]
     };
     var EXTRA = {
-        xbox: {
-            buttons: [
-                [
-                    "Xbox",
-                    "https://www.xbox.com"
-                ],
-                [
-                    "Store",
-                    "https://www.xbox.com/games/store"
-                ]
-            ]
-        },
-        ps5: {
-            buttons: [
-                [
-                    "PlayStation",
-                    "https://www.playstation.com"
-                ],
-                [
-                    "Store",
-                    "https://store.playstation.com"
-                ]
-            ]
-        },
-        ps4: {
-            buttons: [
-                [
-                    "PlayStation",
-                    "https://www.playstation.com"
-                ],
-                [
-                    "Store",
-                    "https://store.playstation.com"
-                ]
-            ]
-        },
+        xbox: {},
+        ps5: {},
+        ps4: {},
         youtube: {
-            image: "https://www.youtube.com/s/desktop/6e3eeab2/img/favicon_144x144.png",
-            buttons: [
-                [
-                    "YouTube",
-                    "https://www.youtube.com"
-                ],
-                [
-                    "Trending",
-                    "https://www.youtube.com/feed/trending"
-                ]
-            ]
+            image: "https://www.youtube.com/s/desktop/6e3eeab2/img/favicon_144x144.png"
         },
         twitch: {
-            image: "https://static-cdn.jtvnw.net/ttv-boxart/Twitch-285x380.png",
-            buttons: [
-                [
-                    "Twitch",
-                    "https://www.twitch.tv"
-                ],
-                [
-                    "Browse",
-                    "https://www.twitch.tv/directory"
-                ]
-            ]
+            image: "https://static-cdn.jtvnw.net/ttv-boxart/Twitch-285x380.png"
         },
         netflix: {
-            image: "https://assets.nflxext.com/ffe/siteui/common/icons/nficon2016.png",
-            buttons: [
-                [
-                    "Netflix",
-                    "https://www.netflix.com"
-                ],
-                [
-                    "Browse",
-                    "https://www.netflix.com/browse"
-                ]
-            ]
+            image: "https://assets.nflxext.com/ffe/siteui/common/icons/nficon2016.png"
         },
-        roblox: {
-            buttons: [
-                [
-                    "Roblox",
-                    "https://www.roblox.com"
-                ],
-                [
-                    "Discover",
-                    "https://www.roblox.com/discover"
-                ]
-            ]
-        },
-        minecraft: {
-            buttons: [
-                [
-                    "Minecraft",
-                    "https://www.minecraft.net"
-                ],
-                [
-                    "Marketplace",
-                    "https://www.minecraft.net/en-us/marketplace"
-                ]
-            ]
-        },
-        fortnite: {
-            buttons: [
-                [
-                    "Fortnite",
-                    "https://www.fortnite.com"
-                ],
-                [
-                    "Status",
-                    "https://status.epicgames.com"
-                ]
-            ]
-        },
-        valorant: {
-            buttons: [
-                [
-                    "VALORANT",
-                    "https://playvalorant.com"
-                ],
-                [
-                    "Tracker",
-                    "https://tracker.gg/valorant"
-                ]
-            ]
-        },
-        league: {
-            buttons: [
-                [
-                    "League",
-                    "https://www.leagueoflegends.com"
-                ],
-                [
-                    "Universe",
-                    "https://universe.leagueoflegends.com"
-                ]
-            ]
-        },
+        roblox: {},
+        minecraft: {},
+        fortnite: {},
+        valorant: {},
+        league: {},
         crunchyroll: {
-            asset: "crunchyroll",
-            buttons: [
-                [
-                    "Watch",
-                    "https://www.crunchyroll.com"
-                ],
-                [
-                    "Browse",
-                    "https://www.crunchyroll.com/videos/popular"
-                ]
-            ]
+            asset: "crunchyroll"
         },
         quest: {
-            image: "https://static.xx.fbcdn.net/rsrc.php/v3/y2/r/y69PlA_drVE.png",
-            buttons: [
-                [
-                    "Meta Quest",
-                    "https://www.meta.com/quest"
-                ],
-                [
-                    "Store",
-                    "https://www.meta.com/quest/experiences"
-                ]
-            ]
+            image: "https://static.xx.fbcdn.net/rsrc.php/v3/y2/r/y69PlA_drVE.png"
         },
-        vscode: {
-            buttons: [
-                [
-                    "VS Code",
-                    "https://code.visualstudio.com"
-                ],
-                [
-                    "Marketplace",
-                    "https://marketplace.visualstudio.com"
-                ]
-            ]
-        }
+        vscode: {}
     };
     var TYPES = [
         [
@@ -831,11 +658,27 @@ var customRpc = (()=>{
         [
             "largeImage",
             "Cover image link (blank uses the track's)"
+        ],
+        [
+            "button1Text",
+            "Button 1 text"
+        ],
+        [
+            "button1Url",
+            "Button 1 link"
+        ],
+        [
+            "button2Text",
+            "Button 2 text"
+        ],
+        [
+            "button2Url",
+            "Button 2 link"
         ]
     ];
     var DEFAULTS = _object_spread({
         episode: "",
-        realCard: false,
+        appCard: false,
         on: true,
         preset: "none",
         type: "auto",
@@ -1046,7 +889,7 @@ var customRpc = (()=>{
             var _text_match, _bunny_metro_findByStoreName_getCurrentUser, _bunny_metro_findByStoreName;
             var text = (key)=>{
                 var _slot_key;
-                return String((_slot_key = slot[key]) !== null && _slot_key !== void 0 ? _slot_key : "").trim().slice(0, 128);
+                return String((_slot_key = slot[key]) !== null && _slot_key !== void 0 ? _slot_key : "").trim().slice(0, key.endsWith("Url") || key === "track" || key === "largeImage" ? 512 : key.endsWith("Text") && key.startsWith("button") ? 32 : 128);
             };
             var track = (_text_match = text("track").match(/track[/:]([A-Za-z0-9]{22})/)) === null || _text_match === void 0 ? void 0 : _text_match[1];
             var info = track ? yield trackInfo(track) : {};
@@ -1071,11 +914,12 @@ var customRpc = (()=>{
             };
             var userId = (_bunny_metro_findByStoreName = bunny.metro.findByStoreName("UserStore")) === null || _bunny_metro_findByStoreName === void 0 ? void 0 : (_bunny_metro_findByStoreName_getCurrentUser = _bunny_metro_findByStoreName.getCurrentUser()) === null || _bunny_metro_findByStoreName_getCurrentUser === void 0 ? void 0 : _bunny_metro_findByStoreName_getCurrentUser.id;
             var title = pad(text("details") || info.title || "Spotify");
-            if (slot.realCard) {
+            if (!slot.appCard) {
                 var _bunny_metro_findByStoreName_getSessionId, _bunny_metro_findByStoreName1;
                 if (!userId) return null;
                 var cover2 = ownCover ? "spotify:".concat(ownCover) : own ? yield image(ASSET_APP, own) : "spotify:".concat(coverHash);
                 return {
+                    id: "spotify:1",
                     name: "Spotify",
                     type: 2,
                     party: {
@@ -1097,25 +941,16 @@ var customRpc = (()=>{
                 image(ASSET_APP, SPOTIFY_ICON),
                 coverHash ? image(ASSET_APP, "https://i.scdn.co/image/".concat(coverHash)) : own ? image(ASSET_APP, own) : void 0
             ]);
-            var buttons = track ? [
-                [
-                    "Play on Spotify",
-                    "https://open.spotify.com/track/".concat(track)
-                ],
-                [
-                    "Spotify",
-                    "https://open.spotify.com"
-                ]
-            ] : [
-                [
-                    "Spotify",
-                    "https://open.spotify.com"
-                ],
-                [
-                    "Charts",
-                    "https://charts.spotify.com"
-                ]
-            ];
+            var buttons = [
+                1,
+                2
+            ].map((n)=>[
+                    text("button".concat(n, "Text")).slice(0, 32),
+                    text("button".concat(n, "Url"))
+                ]).filter((param)=>{
+                var [t, url] = param;
+                return t && /^https?:\/\/[^\s/]+\.[^\s/]+/i.test(url);
+            });
             return {
                 name: "Spotify",
                 application_id: ASSET_APP,
@@ -1130,16 +965,16 @@ var customRpc = (()=>{
                     small_image: cover,
                     small_text: text("largeText") || "Spotify"
                 },
-                buttons: buttons.map((param)=>{
+                buttons: buttons.length ? buttons.map((param)=>{
                     var [t] = param;
                     return t;
-                }),
-                metadata: {
+                }) : void 0,
+                metadata: buttons.length ? {
                     button_urls: buttons.map((param)=>{
                         var [, url] = param;
                         return url;
                     })
-                }
+                } : void 0
             };
         })();
     }
@@ -1199,12 +1034,11 @@ var customRpc = (()=>{
                 var [t, url] = param;
                 return t && web(url);
             });
-            var _extra_buttons;
-            var buttons = mine.length ? mine : (_extra_buttons = extra === null || extra === void 0 ? void 0 : extra.buttons) !== null && _extra_buttons !== void 0 ? _extra_buttons : [];
+            var buttons = mine;
             return {
                 name,
                 // A device status with no application (VRChat, Meta Quest) is just the name and the device, with no ID at all
-                application_id: appId !== "0" ? appId : [
+                application_id: appId !== "0" ? appId : buttons.length || [
                     large,
                     small
                 ].some((v)=>typeof v === "string" && v.startsWith("mp:")) ? ASSET_APP : platform ? void 0 : appId,
@@ -1238,9 +1072,9 @@ var customRpc = (()=>{
     }
     var send = (index, activity)=>FluxDispatcher.dispatch({
             type: "LOCAL_ACTIVITY_UPDATE",
-            activity: Object.keys(activity).length ? _object_spread_props(_object_spread({}, activity), {
+            activity: Object.keys(activity).length ? _object_spread({
                 id: "customrpc-".concat(index)
-            }) : activity,
+            }, activity) : activity,
             pid: 9e4 + index,
             socketId: "".concat(SOCKET, ":").concat(index)
         });
@@ -1336,6 +1170,8 @@ var customRpc = (()=>{
             if (!m) return /^(clear|none|off|-|reset)$/i.test(value) ? "" : "Not used: write it like 00:03:25, 1:30, 5m, 2h or 2026-12-15 20:00";
             return key === "end" && "seconds" in m && m.seconds === 0 ? "Not used: an end of 0 is already over" : "";
         }
+        var limit = /^button\dText$/.test(key) ? 32 : /Url$|^track$|Image$/.test(key) ? 512 : key === "appId" ? 24 : 128;
+        if (value.length > limit && !/^(start|end)$/.test(key)) return "Only the first ".concat(limit, " characters are sent");
         if (key === "length") {
             var m1 = moment(value);
             return m1 && "seconds" in m1 && m1.seconds >= 1 && m1.seconds < 86400 ? "" : "Not used: write it like 3:25 or 00:03:25";
@@ -1405,7 +1241,31 @@ var customRpc = (()=>{
         }), note ? /* @__PURE__ */ React.createElement(Text, {
             variant: "text-sm/medium",
             color: "text-danger"
-        }, note) : null);
+        }, note) : null, /* @__PURE__ */ React.createElement(RN.Pressable, {
+            accessibilityRole: "button",
+            accessibilityLabel: "Clear ".concat(label),
+            disabled: !text,
+            onPress: ()=>{
+                mine.current = "";
+                setText("");
+                change(index, name, "");
+            },
+            hitSlop: 8,
+            style: {
+                alignSelf: "flex-start",
+                paddingVertical: 4,
+                paddingHorizontal: 12,
+                borderRadius: 6,
+                backgroundColor: "#4e5058",
+                opacity: text ? 1 : 0.4
+            }
+        }, /* @__PURE__ */ React.createElement(RN.Text, {
+            style: {
+                color: "#f2f3f5",
+                fontSize: 13,
+                fontWeight: "600"
+            }
+        }, "Clear")));
     }
     function Settings() {
         vendetta.storage.useProxy(store);
@@ -1420,7 +1280,7 @@ var customRpc = (()=>{
         }, /* @__PURE__ */ React.createElement(Stack, {
             spacing: 16
         }, /* @__PURE__ */ React.createElement(TableRowGroup, {
-            title: "Your RPCs (tap one to edit it) \xB7 build 2026-12-15 c"
+            title: "Your RPCs (tap one to edit it) \xB7 build 2026-12-16 a"
         }, Array.from({
             length: SLOTS
         }, (_, i)=>/* @__PURE__ */ React.createElement(TableRow, {
@@ -1501,10 +1361,10 @@ var customRpc = (()=>{
             }))), isSpotify && /* @__PURE__ */ React.createElement(TableRowGroup, {
             title: "Spotify card"
         }, /* @__PURE__ */ React.createElement(TableSwitchRow, {
-            label: "Use Discord's own Spotify card",
-            subLabel: "Needs a real track link and shows only on some Discords. Off shows the Spotify logo and cover on every Discord.",
-            value: !!slot.realCard,
-            onValueChange: (v)=>change(index, "realCard", v)
+            label: "Show the Spotify logo and cover as pictures",
+            subLabel: "Off (recommended) is Discord's own Spotify card, with the Spotify mark after the title. On is a plain status with the logo and cover as pictures, and it can carry your own buttons.",
+            value: !!slot.appCard,
+            onValueChange: (v)=>change(index, "appCard", v)
         })), !isSpotify && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Choice, {
             key: "type".concat(index),
             title: "Activity type",
@@ -1519,14 +1379,14 @@ var customRpc = (()=>{
             onValueChange: (v)=>change(index, "showElapsed", v)
         }))), (isSpotify ? SPOTIFY_FIELDS : FIELDS).map((param)=>{
             var [key, label] = param;
-            var _slot_key;
+            var _slot_key, _slot_key1;
             return /* @__PURE__ */ React.createElement(Field, {
                 key: "".concat(index).concat(isSpotify).concat(key),
                 index,
                 name: key,
                 label,
                 value: slot[key],
-                note: hint(key, String((_slot_key = slot[key]) !== null && _slot_key !== void 0 ? _slot_key : "").trim()) || void 0
+                note: hint(key, String((_slot_key = slot[key]) !== null && _slot_key !== void 0 ? _slot_key : "").trim()) || (isSpotify && key.startsWith("button") && !slot.appCard && String((_slot_key1 = slot[key]) !== null && _slot_key1 !== void 0 ? _slot_key1 : "").trim() ? 'Not used on Discord\'s own Spotify card, which brings its own Play button. Turn on "Show the Spotify logo and cover as pictures" to use your buttons' : void 0)
             });
         })));
     }

@@ -8,3 +8,11 @@ Install address: `https://raw.githubusercontent.com/<you>/<repository>/main/`
 Build: `npm install && npm run build`. License: GPL-3.0-or-later.
 
 Original code © 2026 rootpoi and contributors (Endcord). Modified December 2026 by sy.
+
+## Buttons
+
+Presets never add buttons of their own. Only the buttons you write in the Button fields are sent (up to two, each with text up to 32 characters and a link starting with https://). Discord shows buttons only on a status that has an application, so a preset with no application ID gets the shared one when you add a button.
+
+## Spotify
+
+The Spotify preset is Discord's own Spotify card by default: "Listening to Spotify" with the Spotify mark after it, the song, artist, cover and bar, and a Play on Spotify button when you give a track link. That card draws its own button, so your button fields don't apply to it. Turn on "Show the Spotify logo and cover as pictures" for a plain status with the logo and cover as pictures that can carry your own buttons.
