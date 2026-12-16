@@ -104,22 +104,22 @@ const PRESETS: Record<string, [string, number, string, string, string?]> = {
     ps5: ["PlayStation 5", 0, "1470539864909943067", "playstation.com", "ps5"],
     ps4: ["PlayStation 4", 0, "1470539864909943067", "playstation.com", "ps4"],
 };
-// The picture a preset uses instead of its site's icon, and the two buttons it comes with (your own buttons replace them)
-const EXTRA: Record<string, { image?: string; asset?: string; buttons?: string[][]; }> = {
-    xbox: { buttons: [["Xbox", "https://www.xbox.com"], ["Store", "https://www.xbox.com/games/store"]] },
-    ps5: { buttons: [["PlayStation", "https://www.playstation.com"], ["Store", "https://store.playstation.com"]] },
-    ps4: { buttons: [["PlayStation", "https://www.playstation.com"], ["Store", "https://store.playstation.com"]] },
-    youtube: { image: "https://www.youtube.com/s/desktop/6e3eeab2/img/favicon_144x144.png", buttons: [["YouTube", "https://www.youtube.com"], ["Trending", "https://www.youtube.com/feed/trending"]] },
-    twitch: { image: "https://static-cdn.jtvnw.net/ttv-boxart/Twitch-285x380.png", buttons: [["Twitch", "https://www.twitch.tv"], ["Browse", "https://www.twitch.tv/directory"]] },
-    netflix: { image: "https://assets.nflxext.com/ffe/siteui/common/icons/nficon2016.png", buttons: [["Netflix", "https://www.netflix.com"], ["Browse", "https://www.netflix.com/browse"]] },
-    roblox: { buttons: [["Roblox", "https://www.roblox.com"], ["Discover", "https://www.roblox.com/discover"]] },
-    minecraft: { buttons: [["Minecraft", "https://www.minecraft.net"], ["Marketplace", "https://www.minecraft.net/en-us/marketplace"]] },
-    fortnite: { buttons: [["Fortnite", "https://www.fortnite.com"], ["Status", "https://status.epicgames.com"]] },
-    valorant: { buttons: [["VALORANT", "https://playvalorant.com"], ["Tracker", "https://tracker.gg/valorant"]] },
-    league: { buttons: [["League", "https://www.leagueoflegends.com"], ["Universe", "https://universe.leagueoflegends.com"]] },
-    crunchyroll: { asset: "crunchyroll", buttons: [["Watch", "https://www.crunchyroll.com"], ["Browse", "https://www.crunchyroll.com/videos/popular"]] },
-    quest: { image: "https://static.xx.fbcdn.net/rsrc.php/v3/y2/r/y69PlA_drVE.png", buttons: [["Meta Quest", "https://www.meta.com/quest"], ["Store", "https://www.meta.com/quest/experiences"]] },
-    vscode: { buttons: [["VS Code", "https://code.visualstudio.com"], ["Marketplace", "https://marketplace.visualstudio.com"]] },
+// The picture a preset uses instead of its site's icon. Presets never add buttons of their own; only the ones you write are sent
+const EXTRA: Record<string, { image?: string; asset?: string; }> = {
+    xbox: {},
+    ps5: {},
+    ps4: {},
+    youtube: { image: "https://www.youtube.com/s/desktop/6e3eeab2/img/favicon_144x144.png" },
+    twitch: { image: "https://static-cdn.jtvnw.net/ttv-boxart/Twitch-285x380.png" },
+    netflix: { image: "https://assets.nflxext.com/ffe/siteui/common/icons/nficon2016.png" },
+    roblox: {},
+    minecraft: {},
+    fortnite: {},
+    valorant: {},
+    league: {},
+    crunchyroll: { asset: "crunchyroll" },
+    quest: { image: "https://static.xx.fbcdn.net/rsrc.php/v3/y2/r/y69PlA_drVE.png" },
+    vscode: {},
 };
 const TYPES = [["auto", "From the preset"], ["0", "Playing"], ["1", "Streaming"], ["2", "Listening to"], ["3", "Watching"], ["5", "Competing in"]];
 const FIELDS = [
@@ -136,8 +136,9 @@ const SPOTIFY_FIELDS = [
     ["end", "End: the song's full length (00:03:45 or 3:45), or a date like 2026-12-15 22:00"],
     ["track", "Spotify track link (fills in the title and cover)"], ["details", "Song title (blank uses the track's)"], ["state", "Artist"],
     ["largeText", "Album"], ["length", "Track length, like 3:25 or 00:03:25"], ["largeImage", "Cover image link (blank uses the track's)"],
+    ["button1Text", "Button 1 text"], ["button1Url", "Button 1 link"], ["button2Text", "Button 2 text"], ["button2Url", "Button 2 link"],
 ];
-const DEFAULTS: Record<string, unknown> = { episode: "", realCard: false, on: true, preset: "none", type: "auto", showElapsed: true, ...Object.fromEntries([...FIELDS, ...SPOTIFY_FIELDS].map(([key]) => [key, ""])) };
+const DEFAULTS: Record<string, unknown> = { episode: "", appCard: false, on: true, preset: "none", type: "auto", showElapsed: true, ...Object.fromEntries([...FIELDS, ...SPOTIFY_FIELDS].map(([key]) => [key, ""])) };
 
 // Settings from before there were slots become the first one
 if (!store.slots) store.slots = Array.from({ length: SLOTS }, (_, i) =>
@@ -289,7 +290,7 @@ function times(slot: any, index: number) {
 }
 
 async function spotify(slot: any, index: number) {
-    const text = (key: string) => String(slot[key] ?? "").trim().slice(0, 128);
+    const text = (key: string) => String(slot[key] ?? "").trim().slice(0, key.endsWith("Url") || key === "track" || key === "largeImage" ? 512 : key.endsWith("Text") && key.startsWith("button") ? 32 : 128);
     const track = text("track").match(/track[/:]([A-Za-z0-9]{22})/)?.[1];
     const info: { title?: string; cover?: string; } = track ? await trackInfo(track) : {};
     const own = text("largeImage");
@@ -312,11 +313,13 @@ async function spotify(slot: any, index: number) {
     const userId = bunny.metro.findByStoreName("UserStore")?.getCurrentUser()?.id;
     const title = pad(text("details") || info.title || "Spotify");
 
-    if (slot.realCard) {
-        // Discord's own Spotify card: it needs a real track, and draws the cover from Spotify itself
+    if (!slot.appCard) {
+        // Discord's own Spotify card, with the Spotify mark after "Listening to Spotify" and the cover from Spotify itself.
+        // It is the card Discord draws for the real thing, which is known by this id
         if (!userId) return null;
         const cover = ownCover ? `spotify:${ownCover}` : own ? await image(ASSET_APP, own) : `spotify:${coverHash}`;
         return {
+            id: "spotify:1",
             name: "Spotify",
             type: 2,
             party: { id: `spotify:${userId}` },
@@ -335,9 +338,8 @@ async function spotify(slot: any, index: number) {
         image(ASSET_APP, SPOTIFY_ICON),
         coverHash ? image(ASSET_APP, `https://i.scdn.co/image/${coverHash}`) : own ? image(ASSET_APP, own) : undefined,
     ]);
-    const buttons = track
-        ? [["Play on Spotify", `https://open.spotify.com/track/${track}`], ["Spotify", "https://open.spotify.com"]]
-        : [["Spotify", "https://open.spotify.com"], ["Charts", "https://charts.spotify.com"]];
+    // Only the buttons you write are sent; the card brings none of its own
+    const buttons = [1, 2].map(n => [text(`button${n}Text`).slice(0, 32), text(`button${n}Url`)]).filter(([t, url]) => t && /^https?:\/\/[^\s/]+\.[^\s/]+/i.test(url));
     return {
         name: "Spotify",
         application_id: ASSET_APP,
@@ -347,8 +349,8 @@ async function spotify(slot: any, index: number) {
         state: pad(text("state")),
         timestamps,
         assets: { large_image: logo, large_text: "Spotify", small_image: cover, small_text: text("largeText") || "Spotify" },
-        buttons: buttons.map(([t]) => t),
-        metadata: { button_urls: buttons.map(([, url]) => url) },
+        buttons: buttons.length ? buttons.map(([t]) => t) : undefined,
+        metadata: buttons.length ? { button_urls: buttons.map(([, url]) => url) } : undefined,
     };
 }
 
@@ -392,11 +394,11 @@ async function build(slot: any, index: number) {
     // Only the console and headset presets set a device
     const platform = presetDevice || undefined;
     const mine = [1, 2].map(n => [text(`button${n}Text`), text(`button${n}Url`)]).filter(([t, url]) => t && web(url));
-    const buttons = mine.length ? mine : extra?.buttons ?? [];
+    const buttons = mine;
     return {
         name,
         // A device status with no application (VRChat, Meta Quest) is just the name and the device, with no ID at all
-        application_id: appId !== "0" ? appId : [large, small].some(v => typeof v === "string" && v.startsWith("mp:")) ? ASSET_APP : platform ? undefined : appId,
+        application_id: appId !== "0" ? appId : buttons.length || [large, small].some(v => typeof v === "string" && v.startsWith("mp:")) ? ASSET_APP : platform ? undefined : appId,
         type,
         // A Streaming status with no link is drawn as plain "Playing", so one is filled in, as rpc.py does
         url: type === 1 ? web(text("streamUrl")) || (slot.preset === "youtube" ? "https://www.youtube.com/watch?v=dQw4w9WgXcQ" : "https://twitch.tv/directory") : undefined,
@@ -413,7 +415,7 @@ async function build(slot: any, index: number) {
 }
 
 // Each slot is its own "connection", which is how Discord holds several activities at once
-const send = (index: number, activity: object) => FluxDispatcher.dispatch({ type: "LOCAL_ACTIVITY_UPDATE", activity: Object.keys(activity).length ? { ...activity, id: `customrpc-${index}` } : activity, pid: 90000 + index, socketId: `${SOCKET}:${index}` });
+const send = (index: number, activity: object) => FluxDispatcher.dispatch({ type: "LOCAL_ACTIVITY_UPDATE", activity: Object.keys(activity).length ? { id: `customrpc-${index}`, ...activity } : activity, pid: 90000 + index, socketId: `${SOCKET}:${index}` });
 
 async function update() {
     const current = ++generation;
@@ -472,6 +474,9 @@ function hint(key: string, value: string) {
         if (!m) return /^(clear|none|off|-|reset)$/i.test(value) ? "" : "Not used: write it like 00:03:25, 1:30, 5m, 2h or 2026-12-15 20:00";
         return key === "end" && "seconds" in m && m.seconds === 0 ? "Not used: an end of 0 is already over" : "";
     }
+    // Past Discord's limits a field is cut, so say so rather than let it look like a bug
+    const limit = /^button\dText$/.test(key) ? 32 : /Url$|^track$|Image$/.test(key) ? 512 : key === "appId" ? 24 : 128;
+    if (value.length > limit && !/^(start|end)$/.test(key)) return `Only the first ${limit} characters are sent`;
     if (key === "length") { const m = moment(value); return m && "seconds" in m && m.seconds >= 1 && m.seconds < 86400 ? "" : "Not used: write it like 3:25 or 00:03:25"; }
     return "";
 }
@@ -528,6 +533,13 @@ function Field({ index, name, label, value, note }: { index: number; name: strin
             change(index, name, next);
         }} />
         {note ? <Text variant="text-sm/medium" color="text-danger">{note}</Text> : null}
+        <RN.Pressable accessibilityRole="button" accessibilityLabel={`Clear ${label}`} disabled={!text} onPress={() => {
+            mine.current = "";
+            setText("");
+            change(index, name, "");
+        }} hitSlop={8} style={{ alignSelf: "flex-start", paddingVertical: 4, paddingHorizontal: 12, borderRadius: 6, backgroundColor: "#4e5058", opacity: text ? 1 : 0.4 }}>
+            <RN.Text style={{ color: "#f2f3f5", fontSize: 13, fontWeight: "600" }}>Clear</RN.Text>
+        </RN.Pressable>
     </Stack>;
 }
 
@@ -538,7 +550,7 @@ function Settings() {
     const isSpotify = slot.preset === "spotify";
     return <ReactNative.ScrollView contentContainerStyle={{ padding: 16 }}>
         <Stack spacing={16}>
-            <TableRowGroup title="Your RPCs (tap one to edit it) · build 2026-12-15 c">
+            <TableRowGroup title="Your RPCs (tap one to edit it) · build 2026-12-16 a">
                 {Array.from({ length: SLOTS }, (_, i) => <TableRow key={i} label={`RPC ${i + 1}`} subLabel={summary(store.slots[i])}
                     trailing={i === index ? <RN.Text style={{ color: "#23a55a", fontSize: 18, fontWeight: "700" }}>✓</RN.Text> : undefined} onPress={() => setIndex(i)} />)}
             </TableRowGroup>
@@ -561,7 +573,7 @@ function Settings() {
                     ])} />)}
             </TableRowGroup>
             {isSpotify && <TableRowGroup title="Spotify card">
-                <TableSwitchRow label="Use Discord's own Spotify card" subLabel="Needs a real track link and shows only on some Discords. Off shows the Spotify logo and cover on every Discord." value={!!slot.realCard} onValueChange={(v: boolean) => change(index, "realCard", v)} />
+                <TableSwitchRow label="Show the Spotify logo and cover as pictures" subLabel="Off (recommended) is Discord's own Spotify card, with the Spotify mark after the title. On is a plain status with the logo and cover as pictures, and it can carry your own buttons." value={!!slot.appCard} onValueChange={(v: boolean) => change(index, "appCard", v)} />
             </TableRowGroup>}
             {!isSpotify && <>
                 <Choice key={`type${index}`} title="Activity type" value={slot.type} options={TYPES} onPick={v => change(index, "type", v)} />
@@ -569,7 +581,7 @@ function Settings() {
                     <TableSwitchRow label="Show elapsed time" value={slot.showElapsed} onValueChange={(v: boolean) => change(index, "showElapsed", v)} />
                 </TableRowGroup>
             </>}
-            {(isSpotify ? SPOTIFY_FIELDS : FIELDS).map(([key, label]) => <Field key={`${index}${isSpotify}${key}`} index={index} name={key} label={label} value={slot[key]} note={hint(key, String(slot[key] ?? "").trim()) || undefined} />)}
+            {(isSpotify ? SPOTIFY_FIELDS : FIELDS).map(([key, label]) => <Field key={`${index}${isSpotify}${key}`} index={index} name={key} label={label} value={slot[key]} note={hint(key, String(slot[key] ?? "").trim()) || (isSpotify && key.startsWith("button") && !slot.appCard && String(slot[key] ?? "").trim() ? "Not used on Discord's own Spotify card, which brings its own Play button. Turn on \"Show the Spotify logo and cover as pictures\" to use your buttons" : undefined)} />)}
         </Stack>
     </ReactNative.ScrollView>;
 }
