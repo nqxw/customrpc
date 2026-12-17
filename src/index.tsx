@@ -92,6 +92,8 @@ const PRESETS: Record<string, [string, number, string, string, string?]> = {
     reddit: ["Reddit", 3, "609183409440555018", "reddit.com"],
     github: ["GitHub", 0, "607587875122446359", "github.com"],
     vscode: ["Visual Studio Code", 0, "383226320970055681", "code.visualstudio.com"],
+    // No public application ID, so like Netflix it uses the shared application and shows its own picture
+    claude: ["Claude", 0, "", "claude.ai"],
     roblox: ["Roblox", 0, "963434583335854120", "roblox.com"],
     minecraft: ["Minecraft", 0, "356875770142195712", "minecraft.net"],
     fortnite: ["Fortnite", 0, "432980957394370572", "fortnite.com"],
@@ -120,6 +122,8 @@ const EXTRA: Record<string, { image?: string; asset?: string; }> = {
     crunchyroll: { asset: "crunchyroll" },
     quest: { image: "https://static.xx.fbcdn.net/rsrc.php/v3/y2/r/y69PlA_drVE.png" },
     vscode: {},
+    // Claude's mark, 512 by 512 with a clear background, so it stays sharp at every size Discord draws it
+    claude: { image: "https://raw.githubusercontent.com/selfhst/icons/main/png/claude.png" },
 };
 const TYPES = [["auto", "From the preset"], ["0", "Playing"], ["1", "Streaming"], ["2", "Listening to"], ["3", "Watching"], ["5", "Competing in"]];
 const FIELDS = [
