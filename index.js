@@ -445,6 +445,13 @@ var customRpc = (()=>{
             "383226320970055681",
             "code.visualstudio.com"
         ],
+        // No public application ID, so like Netflix it uses the shared application and shows its own picture
+        claude: [
+            "Claude",
+            0,
+            "",
+            "claude.ai"
+        ],
         roblox: [
             "Roblox",
             0,
@@ -536,7 +543,11 @@ var customRpc = (()=>{
         quest: {
             image: "https://static.xx.fbcdn.net/rsrc.php/v3/y2/r/y69PlA_drVE.png"
         },
-        vscode: {}
+        vscode: {},
+        // Claude's mark, 512 by 512 with a clear background, so it stays sharp at every size Discord draws it
+        claude: {
+            image: "https://raw.githubusercontent.com/selfhst/icons/main/png/claude.png"
+        }
     };
     var TYPES = [
         [
