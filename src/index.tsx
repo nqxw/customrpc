@@ -105,12 +105,16 @@ const PRESETS: Record<string, [string, number, string, string, string?]> = {
     xbox: ["Xbox", 0, "622174530214821906", "xbox.com", "xbox"],
     ps5: ["PlayStation 5", 0, "1470539864909943067", "playstation.com", "ps5"],
     ps4: ["PlayStation 4", 0, "1470539864909943067", "playstation.com", "ps4"],
+    // A PlayStation 5 game, as Discord shows one: Discord's own Grand Theft Auto VI application (from its list of detectable games), with the PlayStation 5 device
+    gta6: ["Grand Theft Auto VI", 0, "1445160676522856458", "rockstargames.com", "ps5"],
 };
 // The picture a preset uses instead of its site's icon. Presets never add buttons of their own; only the ones you write are sent
-const EXTRA: Record<string, { image?: string; asset?: string; }> = {
+const EXTRA: Record<string, { image?: string; asset?: string; small?: string; smallText?: string; }> = {
     xbox: {},
     ps5: {},
     ps4: {},
+    // The game's icon as Discord itself has it (the icon hash of its detectable application). No small picture
+    gta6: { image: "https://cdn.discordapp.com/app-icons/1445160676522856458/251322eb2a778edc62ecce8d791e3701.png?size=512" },
     youtube: { image: "https://www.youtube.com/s/desktop/6e3eeab2/img/favicon_144x144.png" },
     twitch: { image: "https://static-cdn.jtvnw.net/ttv-boxart/Twitch-285x380.png" },
     netflix: { image: "https://assets.nflxext.com/ffe/siteui/common/icons/nficon2016.png" },
@@ -390,7 +394,7 @@ async function build(slot: any, index: number) {
     const own = text("largeImage");
     const [large, small] = await Promise.all([
         own || !extra?.asset ? image(assetApp, own || icon) : extra.asset,
-        image(assetApp, text("smallImage")),
+        image(assetApp, text("smallImage") || extra?.small || ""),
     ]);
     const type = slot.type === "auto" ? presetType : Number(slot.type);
     const episode = slot.preset === "crunchyroll" ? crEpisode(text("episode")) : "";
@@ -411,7 +415,7 @@ async function build(slot: any, index: number) {
         details: pad(text("details")),
         state: pad(episode || text("state")),
         timestamps: times(slot, index),
-        assets: { large_image: large, large_text: large ? episode.slice(0, 32) || text("largeText") || undefined : undefined, small_image: small, small_text: small ? text("smallText") || undefined : undefined },
+        assets: { large_image: large, large_text: large ? episode.slice(0, 32) || text("largeText") || (slot.preset === "gta6" ? "Grand Theft Auto VI" : undefined) : undefined, small_image: small, small_text: small ? text("smallText") || extra?.smallText || undefined : undefined },
         buttons: buttons.length ? buttons.map(([t]) => t) : undefined,
         metadata: buttons.length ? { button_urls: buttons.map(([, url]) => url) } : undefined,
     };
