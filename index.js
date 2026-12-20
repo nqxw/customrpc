@@ -517,12 +517,24 @@ var customRpc = (()=>{
             "1470539864909943067",
             "playstation.com",
             "ps4"
+        ],
+        // A PlayStation 5 game, as Discord shows one: Discord's own Grand Theft Auto VI application (from its list of detectable games), with the PlayStation 5 device
+        gta6: [
+            "Grand Theft Auto VI",
+            0,
+            "1445160676522856458",
+            "rockstargames.com",
+            "ps5"
         ]
     };
     var EXTRA = {
         xbox: {},
         ps5: {},
         ps4: {},
+        // The game's icon as Discord itself has it (the icon hash of its detectable application). No small picture
+        gta6: {
+            image: "https://cdn.discordapp.com/app-icons/1445160676522856458/251322eb2a778edc62ecce8d791e3701.png?size=512"
+        },
         youtube: {
             image: "https://www.youtube.com/s/desktop/6e3eeab2/img/favicon_144x144.png"
         },
@@ -1029,7 +1041,7 @@ var customRpc = (()=>{
             var own = text("largeImage");
             var [large, small] = yield Promise.all([
                 own || !(extra === null || extra === void 0 ? void 0 : extra.asset) ? image(assetApp, own || icon) : extra.asset,
-                image(assetApp, text("smallImage"))
+                image(assetApp, text("smallImage") || (extra === null || extra === void 0 ? void 0 : extra.small) || "")
             ]);
             var type = slot.type === "auto" ? presetType : Number(slot.type);
             var episode = slot.preset === "crunchyroll" ? crEpisode(text("episode")) : "";
@@ -1063,9 +1075,9 @@ var customRpc = (()=>{
                 timestamps: times(slot, index),
                 assets: {
                     large_image: large,
-                    large_text: large ? episode.slice(0, 32) || text("largeText") || void 0 : void 0,
+                    large_text: large ? episode.slice(0, 32) || text("largeText") || (slot.preset === "gta6" ? "Grand Theft Auto VI" : void 0) : void 0,
                     small_image: small,
-                    small_text: small ? text("smallText") || void 0 : void 0
+                    small_text: small ? text("smallText") || (extra === null || extra === void 0 ? void 0 : extra.smallText) || void 0 : void 0
                 },
                 buttons: buttons.length ? buttons.map((param)=>{
                     var [t] = param;
