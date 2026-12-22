@@ -123,7 +123,8 @@ const EXTRA: Record<string, { image?: string; asset?: string; small?: string; sm
     fortnite: {},
     valorant: {},
     league: {},
-    crunchyroll: { asset: "crunchyroll" },
+    // A real picture: the "crunchyroll" asset name rpc.py uses showed as an empty space on a phone
+    crunchyroll: { image: "https://raw.githubusercontent.com/selfhst/icons/main/png/crunchyroll.png" },
     quest: { image: "https://static.xx.fbcdn.net/rsrc.php/v3/y2/r/y69PlA_drVE.png" },
     vscode: {},
     // Claude's mark, 512 by 512 with a clear background, so it stays sharp at every size Discord draws it
@@ -146,7 +147,7 @@ const SPOTIFY_FIELDS = [
     ["largeText", "Album"], ["length", "Track length, like 3:25 or 00:03:25"], ["largeImage", "Cover image link (blank uses the track's)"],
     ["button1Text", "Button 1 text"], ["button1Url", "Button 1 link"], ["button2Text", "Button 2 text"], ["button2Url", "Button 2 link"],
 ];
-const DEFAULTS: Record<string, unknown> = { episode: "", appCard: false, on: true, preset: "none", type: "auto", showElapsed: true, ...Object.fromEntries([...FIELDS, ...SPOTIFY_FIELDS].map(([key]) => [key, ""])) };
+const DEFAULTS: Record<string, unknown> = { episode: "", rawEpisode: false, joinEpisode: false, appCard: false, on: true, preset: "none", type: "auto", showElapsed: true, ...Object.fromEntries([...FIELDS, ...SPOTIFY_FIELDS].map(([key]) => [key, ""])) };
 
 // Settings from before there were slots become the first one
 if (!store.slots) store.slots = Array.from({ length: SLOTS }, (_, i) =>
@@ -395,6 +396,32 @@ function crEpisode(raw: string) {
     return m && !/^\d+$/.test(m[2]?.trim() ?? "") ? named(`Season ${num(m[1])}`, m[2]) : cut(v, 128);
 }
 
+/** The line the Episode field gives: written out as Crunchyroll does, or exactly as typed when that switch is on */
+function episodeLine(slot: any) {
+    if (slot.preset !== "crunchyroll") return "";
+    const typed = cut(String(slot.episode ?? "").trim(), 128);
+    return slot.rawEpisode ? typed : crEpisode(typed);
+}
+
+/**
+ * The status line and the picture's text when the Episode and State fields are both in use: State takes the status line and
+ * the episode moves to the picture's text. They are joined on the status line when asked, or when the episode would
+ * otherwise be lost (no picture, or Large image text is filled in too).
+ */
+function episodeLines(state: string, largeText: string, episode: string, join: boolean, hasPicture: boolean) {
+    const joined = !!state && !!episode && (join || !hasPicture || !!largeText);
+    return { state: joined ? cut(`${episode} · ${state}`, 128) : state || episode, largeText: largeText || episode };
+}
+
+/** What the card will show for this episode, said under the box. It assumes the preset's picture loads */
+function episodePreview(slot: any) {
+    const episode = episodeLine(slot);
+    if (!episode) return undefined;
+    const field = (key: string) => cut(String(slot[key] ?? "").trim(), 128);
+    const lines = episodeLines(field("state"), field("largeText"), episode, !!slot.joinEpisode, true);
+    return lines.largeText === lines.state ? `Shows as: ${lines.state}` : `Status line: ${lines.state}\nPicture text: ${lines.largeText}`;
+}
+
 async function build(slot: any, index: number) {
     if (!slot.on) return null;
     if (slot.preset === "spotify") return spotify(slot, index);
@@ -416,7 +443,8 @@ async function build(slot: any, index: number) {
         image(assetApp, text("smallImage") || extra?.small || ""),
     ]);
     const type = slot.type === "auto" ? presetType : Number(slot.type);
-    const episode = slot.preset === "crunchyroll" ? crEpisode(text("episode")) : "";
+    const episode = episodeLine(slot);
+    const lines = episodeLines(text("state"), text("largeText"), episode, !!slot.joinEpisode, !!large);
     // Only the console and headset presets set a device
     const platform = presetDevice || undefined;
     const mine = [1, 2].map(n => [text(`button${n}Text`), text(`button${n}Url`)]).filter(([t, url]) => t && web(url));
@@ -432,9 +460,9 @@ async function build(slot: any, index: number) {
         flags: platform ? undefined : 1,
         platform,
         details: pad(text("details")),
-        state: pad(episode || text("state")),
+        state: pad(lines.state),
         timestamps: times(slot, index),
-        assets: { large_image: large, large_text: large ? episode || text("largeText") || (slot.preset === "gta6" ? "Grand Theft Auto VI" : undefined) : undefined, small_image: small, small_text: small ? text("smallText") || extra?.smallText || undefined : undefined },
+        assets: { large_image: large, large_text: large ? lines.largeText || (slot.preset === "gta6" ? "Grand Theft Auto VI" : undefined) : undefined, small_image: small, small_text: small ? text("smallText") || extra?.smallText || undefined : undefined },
         buttons: buttons.length ? buttons.map(([t]) => t) : undefined,
         metadata: buttons.length ? { button_urls: buttons.map(([, url]) => url) } : undefined,
     };
@@ -467,7 +495,7 @@ async function update() {
 }
 
 // Leftovers from an earlier preset (its name, picture, ID, links) would override the new one, so a new preset starts clean
-const PRESET_RESET = ["episode", "start", "end", "name", "type", "appId", "largeImage", "largeText", "smallImage", "smallText", "streamUrl", "button1Text", "button1Url", "button2Text", "button2Url", "track", "length"];
+const PRESET_RESET = ["episode", "rawEpisode", "joinEpisode", "start", "end", "name", "type", "appId", "largeImage", "largeText", "smallImage", "smallText", "streamUrl", "button1Text", "button1Url", "button2Text", "button2Url", "track", "length"];
 
 function applyNow() {
     clearTimeout(timer);
@@ -581,7 +609,7 @@ function Settings() {
     const isSpotify = slot.preset === "spotify";
     return <ReactNative.ScrollView contentContainerStyle={{ padding: 16 }}>
         <Stack spacing={16}>
-            <TableRowGroup title="Your RPCs (tap one to edit it) · build 2026-12-22 a">
+            <TableRowGroup title="Your RPCs (tap one to edit it) · build 2026-12-22 c">
                 {Array.from({ length: SLOTS }, (_, i) => <TableRow key={i} label={`RPC ${i + 1}`} subLabel={summary(store.slots[i])}
                     trailing={i === index ? <RN.Text style={{ color: "#23a55a", fontSize: 18, fontWeight: "700" }}>✓</RN.Text> : undefined} onPress={() => setIndex(i)} />)}
             </TableRowGroup>
@@ -593,9 +621,15 @@ function Settings() {
                 <TableRow label="Clear this RPC" onPress={() => Object.entries(DEFAULTS).forEach(([key, value]) => change(index, key, value))} />
             </TableRowGroup>
             <Choice key={`preset${index}`} title="Preset" value={slot.preset} options={Object.entries(PRESETS).map(([v, [label]]) => [v, label])} onPick={v => change(index, "preset", v)} />
-            {slot.preset === "crunchyroll" ? <Field key={`episode${index}`} index={index} name="episode" label="Episode or season (S2E5 - Title, 2x5, Ep 5, S3, or any text)" value={slot.episode}
-                info={String(slot.episode ?? "").trim() ? `Shows as: ${crEpisode(cut(String(slot.episode).trim(), 128))}` : undefined}
-                note={String(slot.episode ?? "").trim().length > 128 ? "Only the first 128 characters are sent" : undefined} /> : null}
+            {slot.preset === "crunchyroll" ? <>
+                <Field key={`episode${index}`} index={index} name="episode" label="Episode or season (S2E5 - Title, 2x5, Ep 5, S3, or any text)" value={slot.episode}
+                    info={episodePreview(slot)}
+                    note={String(slot.episode ?? "").trim().length > 128 ? "Only the first 128 characters are sent" : undefined} />
+                <TableRowGroup title="Episode style">
+                    <TableSwitchRow label="Show the episode exactly as typed" subLabel="Off writes S2E5 as Season 2, Episode 5" value={!!slot.rawEpisode} onValueChange={(v: boolean) => change(index, "rawEpisode", v)} />
+                    <TableSwitchRow label="Episode and State on one line" subLabel="On: Episode · State. Off: State on the status line, the episode in the picture's text" value={!!slot.joinEpisode} onValueChange={(v: boolean) => change(index, "joinEpisode", v)} />
+                </TableRowGroup>
+            </> : null}
             <TableRowGroup title="Saved presets">
                 <TableRow label="Save this RPC as a preset" subLabel="Named after its name; saving again replaces it" onPress={() => savePreset(index)} />
                 {savedPresets().map((p, i) => <TableRow key={`${i}${p.label}`} label={p.label} subLabel={`Tap to use in RPC ${index + 1}`}
@@ -614,7 +648,7 @@ function Settings() {
                     <TableSwitchRow label="Show elapsed time" value={slot.showElapsed} onValueChange={(v: boolean) => change(index, "showElapsed", v)} />
                 </TableRowGroup>
             </>}
-            {(isSpotify ? SPOTIFY_FIELDS : FIELDS).map(([key, label]) => <Field key={`${index}${isSpotify}${key}`} index={index} name={key} label={label} value={slot[key]} note={(slot.preset === "crunchyroll" && String(slot.episode ?? "").trim() && (key === "state" || key === "largeText") && String(slot[key] ?? "").trim() ? "Not used: the Episode field takes this place" : "") || hint(key, String(slot[key] ?? "").trim()) || (isSpotify && key.startsWith("button") && !slot.appCard && String(slot[key] ?? "").trim() ? "Not used on Discord's own Spotify card, which brings its own Play button. Turn on \"Show the Spotify logo and cover as pictures\" to use your buttons" : undefined)} />)}
+            {(isSpotify ? SPOTIFY_FIELDS : FIELDS).map(([key, label]) => <Field key={`${index}${isSpotify}${key}`} index={index} name={key} label={label} value={slot[key]} note={hint(key, String(slot[key] ?? "").trim()) || (isSpotify && key.startsWith("button") && !slot.appCard && String(slot[key] ?? "").trim() ? "Not used on Discord's own Spotify card, which brings its own Play button. Turn on \"Show the Spotify logo and cover as pictures\" to use your buttons" : undefined)} />)}
         </Stack>
     </ReactNative.ScrollView>;
 }
