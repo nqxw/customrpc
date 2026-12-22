@@ -857,9 +857,10 @@ var customRpc = (()=>{
         var date = /^(\d{4})-(\d{2})-(\d{2})(?:[ t](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/.exec(text);
         if (date) {
             var [, y, mo, d, h = "0", mi = "0", se = "0"] = date;
-            var at = new Date(+y, +mo - 1, +d, +h, +mi, +se).getTime();
-            return Number.isFinite(at) && +h < 24 && +mi < 60 ? {
-                at
+            var when = new Date(+y, +mo - 1, +d, +h, +mi, +se);
+            var real = when.getMonth() === +mo - 1 && when.getDate() === +d && +h < 24 && +mi < 60 && +se < 60;
+            return real ? {
+                at: when.getTime()
             } : void 0;
         }
         var seconds2;
@@ -912,7 +913,7 @@ var customRpc = (()=>{
             var _text_match, _bunny_metro_findByStoreName_getCurrentUser, _bunny_metro_findByStoreName;
             var text = (key)=>{
                 var _slot_key;
-                return String((_slot_key = slot[key]) !== null && _slot_key !== void 0 ? _slot_key : "").trim().slice(0, key.endsWith("Url") || key === "track" || key === "largeImage" ? 512 : key.endsWith("Text") && key.startsWith("button") ? 32 : 128);
+                return cut(String((_slot_key = slot[key]) !== null && _slot_key !== void 0 ? _slot_key : "").trim(), key.endsWith("Url") || key === "track" || key === "largeImage" ? 512 : key.endsWith("Text") && key.startsWith("button") ? 32 : 128);
             };
             var track = (_text_match = text("track").match(/track[/:]([A-Za-z0-9]{22})/)) === null || _text_match === void 0 ? void 0 : _text_match[1];
             var info = track ? yield trackInfo(track) : {};
@@ -1000,17 +1001,28 @@ var customRpc = (()=>{
             };
         })();
     }
+    var cut = (value, length)=>{
+        var out = value.slice(0, length);
+        return /[\uD800-\uDBFF]$/.test(out) ? out.slice(0, -1) : out;
+    };
     var pad = (v)=>v ? v.length < 2 ? "".concat(v, " ") : v : void 0;
     function crEpisode(raw) {
+        var _m_;
         var v = raw.trim();
         if (!v) return "";
-        if (/season/i.test(v) && /episode/i.test(v)) return v.slice(0, 128);
-        var named = (base, title)=>((title === null || title === void 0 ? void 0 : title.trim()) ? "".concat(base, " — ").concat(title.trim()) : base).slice(0, 128);
+        if (/season/i.test(v) && /episode/i.test(v)) return cut(v, 128);
+        var num = (d)=>d.replace(/^0+(?=\d)/, "");
+        var named = (base, title)=>cut((title === null || title === void 0 ? void 0 : title.trim()) ? "".concat(base, " — ").concat(title.trim()) : base, 128);
+        var tail = "(?:\\s*[-\u2013\u2014:]\\s*(.*))?$";
+        var sep = "[\\s._-]*";
         var _exec;
-        var m = (_exec = /^s(\d{1,2})\s*e(?:p)?\s*(\d{1,4})(?:\s*[-–:]\s*(.+))?$/i.exec(v)) !== null && _exec !== void 0 ? _exec : /^(\d{1,2})\s*x\s*(\d{1,4})(?:\s*[-–:]\s*(.+))?$/i.exec(v);
-        if (m) return named("Season ".concat(+m[1], ", Episode ").concat(+m[2]), m[3]);
-        m = /^e(?:p|pisode)?\s*(\d{1,4})(?:\s*[-–:]\s*(.+))?$/i.exec(v);
-        return m ? named("Episode ".concat(+m[1]), m[2]) : v.slice(0, 128);
+        var m = (_exec = new RegExp("^s(\\d+)".concat(sep, "e(?:p|pisode)?").concat(sep, "(\\d+)").concat(tail), "i").exec(v)) !== null && _exec !== void 0 ? _exec : new RegExp("^(\\d+)\\s*x\\s*(\\d+)".concat(tail), "i").exec(v);
+        if (m) return named("Season ".concat(num(m[1]), ", Episode ").concat(num(m[2])), m[3]);
+        m = new RegExp("^e(?:p|pisode)?\\s*(\\d+)".concat(tail), "i").exec(v);
+        if (m) return named("Episode ".concat(num(m[1])), m[2]);
+        m = new RegExp("^s(?:eason)?\\s*(\\d+)".concat(tail), "i").exec(v);
+        var _m__trim;
+        return m && !/^\d+$/.test((_m__trim = (_m_ = m[2]) === null || _m_ === void 0 ? void 0 : _m_.trim()) !== null && _m__trim !== void 0 ? _m__trim : "") ? named("Season ".concat(num(m[1])), m[2]) : cut(v, 128);
     }
     function build(slot, index) {
         return _async_to_generator(function*() {
@@ -1026,7 +1038,7 @@ var customRpc = (()=>{
             };
             var text = (key)=>{
                 var _slot_key, _LIMITS_key;
-                return String((_slot_key = slot[key]) !== null && _slot_key !== void 0 ? _slot_key : "").trim().slice(0, (_LIMITS_key = LIMITS[key]) !== null && _LIMITS_key !== void 0 ? _LIMITS_key : 128);
+                return cut(String((_slot_key = slot[key]) !== null && _slot_key !== void 0 ? _slot_key : "").trim(), (_LIMITS_key = LIMITS[key]) !== null && _LIMITS_key !== void 0 ? _LIMITS_key : 128);
             };
             var web = (url)=>/^https?:\/\/[^\s/]+\.[^\s/]+/i.test(url) ? url : "";
             var _PRESETS_slot_preset;
@@ -1075,7 +1087,7 @@ var customRpc = (()=>{
                 timestamps: times(slot, index),
                 assets: {
                     large_image: large,
-                    large_text: large ? episode.slice(0, 32) || text("largeText") || (slot.preset === "gta6" ? "Grand Theft Auto VI" : void 0) : void 0,
+                    large_text: large ? episode || text("largeText") || (slot.preset === "gta6" ? "Grand Theft Auto VI" : void 0) : void 0,
                     small_image: small,
                     small_text: small ? text("smallText") || (extra === null || extra === void 0 ? void 0 : extra.smallText) || void 0 : void 0
                 },
@@ -1155,7 +1167,7 @@ var customRpc = (()=>{
     }
     function change(index, key, value) {
         if (key === "preset" && store.slots[index].preset !== value) PRESET_RESET.forEach((k)=>store.slots[index][k] = DEFAULTS[k]);
-        store.slots[index][key] = value;
+        store.slots[index][key] = value !== null && value !== void 0 ? value : DEFAULTS[key];
         if (key === "preset" || key === "track" || key === "on" || key === "start" || key === "end") starts[index] = Date.now();
         if (!running) return;
         clearTimeout(timer);
@@ -1230,7 +1242,7 @@ var customRpc = (()=>{
             "preset"
         ]);
         change(index, "preset", PRESETS[preset] ? preset : "none");
-        for(var key in DEFAULTS)if (key !== "on" && key !== "preset" && key in rest) change(index, key, rest[key]);
+        for(var key in DEFAULTS)if (key !== "on" && key !== "preset") change(index, key, key in rest ? rest[key] : DEFAULTS[key]);
         change(index, "on", true);
     }
     function summary(slot) {
@@ -1241,7 +1253,7 @@ var customRpc = (()=>{
         return !what ? "Empty" : slot.on ? what : "".concat(what, " (off)");
     }
     function Field(param) {
-        var { index, name, label, value, note } = param;
+        var { index, name, label, value, note, info } = param;
         var saved = value == null ? "" : String(value);
         var [text, setText] = React.useState(saved);
         var mine = React.useRef(saved);
@@ -1268,7 +1280,10 @@ var customRpc = (()=>{
         }), note ? /* @__PURE__ */ React.createElement(Text, {
             variant: "text-sm/medium",
             color: "text-danger"
-        }, note) : null, /* @__PURE__ */ React.createElement(RN.Pressable, {
+        }, note) : null, info ? /* @__PURE__ */ React.createElement(Text, {
+            variant: "text-sm/medium",
+            color: "text-muted"
+        }, info) : null, /* @__PURE__ */ React.createElement(RN.Pressable, {
             accessibilityRole: "button",
             accessibilityLabel: "Clear ".concat(label),
             disabled: !text,
@@ -1300,6 +1315,7 @@ var customRpc = (()=>{
         var _store_slots_index;
         var slot = (_store_slots_index = store.slots[index]) !== null && _store_slots_index !== void 0 ? _store_slots_index : store.slots[index] = _object_spread({}, DEFAULTS);
         var isSpotify = slot.preset === "spotify";
+        var _slot_episode, _slot_episode1;
         return /* @__PURE__ */ React.createElement(ReactNative.ScrollView, {
             contentContainerStyle: {
                 padding: 16
@@ -1307,7 +1323,7 @@ var customRpc = (()=>{
         }, /* @__PURE__ */ React.createElement(Stack, {
             spacing: 16
         }, /* @__PURE__ */ React.createElement(TableRowGroup, {
-            title: "Your RPCs (tap one to edit it) \xB7 build 2026-12-16 a"
+            title: "Your RPCs (tap one to edit it) \xB7 build 2026-12-22 a"
         }, Array.from({
             length: SLOTS
         }, (_, i)=>/* @__PURE__ */ React.createElement(TableRow, {
@@ -1358,8 +1374,10 @@ var customRpc = (()=>{
             key: "episode".concat(index),
             index,
             name: "episode",
-            label: "Episode (S2E5 - Title, 2x5 or Ep 5)",
-            value: slot.episode
+            label: "Episode or season (S2E5 - Title, 2x5, Ep 5, S3, or any text)",
+            value: slot.episode,
+            info: String((_slot_episode = slot.episode) !== null && _slot_episode !== void 0 ? _slot_episode : "").trim() ? "Shows as: ".concat(crEpisode(cut(String(slot.episode).trim(), 128))) : void 0,
+            note: String((_slot_episode1 = slot.episode) !== null && _slot_episode1 !== void 0 ? _slot_episode1 : "").trim().length > 128 ? "Only the first 128 characters are sent" : void 0
         }) : null, /* @__PURE__ */ React.createElement(TableRowGroup, {
             title: "Saved presets"
         }, /* @__PURE__ */ React.createElement(TableRow, {
@@ -1406,14 +1424,14 @@ var customRpc = (()=>{
             onValueChange: (v)=>change(index, "showElapsed", v)
         }))), (isSpotify ? SPOTIFY_FIELDS : FIELDS).map((param)=>{
             var [key, label] = param;
-            var _slot_key, _slot_key1;
+            var _slot_episode, _slot_key, _slot_key1, _slot_key2;
             return /* @__PURE__ */ React.createElement(Field, {
                 key: "".concat(index).concat(isSpotify).concat(key),
                 index,
                 name: key,
                 label,
                 value: slot[key],
-                note: hint(key, String((_slot_key = slot[key]) !== null && _slot_key !== void 0 ? _slot_key : "").trim()) || (isSpotify && key.startsWith("button") && !slot.appCard && String((_slot_key1 = slot[key]) !== null && _slot_key1 !== void 0 ? _slot_key1 : "").trim() ? 'Not used on Discord\'s own Spotify card, which brings its own Play button. Turn on "Show the Spotify logo and cover as pictures" to use your buttons' : void 0)
+                note: (slot.preset === "crunchyroll" && String((_slot_episode = slot.episode) !== null && _slot_episode !== void 0 ? _slot_episode : "").trim() && (key === "state" || key === "largeText") && String((_slot_key = slot[key]) !== null && _slot_key !== void 0 ? _slot_key : "").trim() ? "Not used: the Episode field takes this place" : "") || hint(key, String((_slot_key1 = slot[key]) !== null && _slot_key1 !== void 0 ? _slot_key1 : "").trim()) || (isSpotify && key.startsWith("button") && !slot.appCard && String((_slot_key2 = slot[key]) !== null && _slot_key2 !== void 0 ? _slot_key2 : "").trim() ? 'Not used on Discord\'s own Spotify card, which brings its own Play button. Turn on "Show the Spotify logo and cover as pictures" to use your buttons' : void 0)
             });
         })));
     }

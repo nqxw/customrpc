@@ -11,6 +11,10 @@ Original code © 2026 rootpoi and contributors (Endcord). Modified December 2026
 
 - **GTA VI** preset: Discord's own Grand Theft Auto VI application (id 1445160676522856458, from its list of detectable games) with the PlayStation 5 device, the game's icon as Discord has it; no small picture.
 
+## Crunchyroll episode
+
+The Crunchyroll preset has an Episode or season field. Numbers can be any length: `S39182982E928203829` shows as "Season 39182982, Episode 928203829". Also understood: `S2E5 - Title`, `2x5`, `Ep 5`, `S3` (Season 3). Anything else, like `hi` or `Finale part 2`, is shown exactly as typed (up to 128 characters). It is shown as the status line and as the large picture's hover text. The settings show a "Shows as" preview under the box. While it is filled in, it takes the place of the State and Large image text fields, and those say so.
+
 ## Buttons
 
 Presets never add buttons of their own. Only the buttons you write in the Button fields are sent (up to two, each with text up to 32 characters and a link starting with https://). Discord shows buttons only on a status that has an application, so a preset with no application ID gets the shared one when you add a button.
