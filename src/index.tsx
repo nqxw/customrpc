@@ -247,8 +247,10 @@ function moment(value: string): { seconds: number; } | { at: number; } | undefin
     const date = /^(\d{4})-(\d{2})-(\d{2})(?:[ t](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/.exec(text);
     if (date) {
         const [, y, mo, d, h = "0", mi = "0", se = "0"] = date;
-        const at = new Date(+y, +mo - 1, +d, +h, +mi, +se).getTime();
-        return Number.isFinite(at) && +h < 24 && +mi < 60 ? { at } : undefined;
+        const when = new Date(+y, +mo - 1, +d, +h, +mi, +se);
+        // 2026-02-31 or month 13 would otherwise roll over into some other day
+        const real = when.getMonth() === +mo - 1 && when.getDate() === +d && +h < 24 && +mi < 60 && +se < 60;
+        return real ? { at: when.getTime() } : undefined;
     }
     let seconds: number;
     if (text.includes(":")) {
@@ -298,7 +300,7 @@ function times(slot: any, index: number) {
 }
 
 async function spotify(slot: any, index: number) {
-    const text = (key: string) => String(slot[key] ?? "").trim().slice(0, key.endsWith("Url") || key === "track" || key === "largeImage" ? 512 : key.endsWith("Text") && key.startsWith("button") ? 32 : 128);
+    const text = (key: string) => cut(String(slot[key] ?? "").trim(), key.endsWith("Url") || key === "track" || key === "largeImage" ? 512 : key.endsWith("Text") && key.startsWith("button") ? 32 : 128);
     const track = text("track").match(/track[/:]([A-Za-z0-9]{22})/)?.[1];
     const info: { title?: string; cover?: string; } = track ? await trackInfo(track) : {};
     const own = text("largeImage");
@@ -361,19 +363,36 @@ async function spotify(slot: any, index: number) {
     };
 }
 
+/** Cuts to a length without leaving half an emoji at the end, which Discord can't draw */
+const cut = (value: string, length: number) => {
+    const out = value.slice(0, length);
+    return /[\uD800-\uDBFF]$/.test(out) ? out.slice(0, -1) : out;
+};
+
 // Discord needs at least two characters in details and state, or it drops the status for everyone else
 const pad = (v: string) => v ? v.length < 2 ? `${v}\u200a` : v : undefined;
 
-/** "S2E5 - Title", "2x5" or "ep 5" written out the way Crunchyroll shows it, as rpc.py does */
+/**
+ * Writes an episode the way Crunchyroll shows it, as rpc.py does. "S2E5 - Title", "S02-E05", "S39182982E928203829", "2x5", "ep 5" and
+ * "S3" become "Season 2, Episode 5 — Title", "Episode 5" or "Season 3", with numbers of any length. Anything else
+ * ("hi", "Finale", "Part 2") is shown exactly as it was typed.
+ */
 function crEpisode(raw: string) {
     const v = raw.trim();
     if (!v) return "";
-    if (/season/i.test(v) && /episode/i.test(v)) return v.slice(0, 128);
-    const named = (base: string, title?: string) => (title?.trim() ? `${base} — ${title.trim()}` : base).slice(0, 128);
-    let m = /^s(\d{1,2})\s*e(?:p)?\s*(\d{1,4})(?:\s*[-–:]\s*(.+))?$/i.exec(v) ?? /^(\d{1,2})\s*x\s*(\d{1,4})(?:\s*[-–:]\s*(.+))?$/i.exec(v);
-    if (m) return named(`Season ${+m[1]}, Episode ${+m[2]}`, m[3]);
-    m = /^e(?:p|pisode)?\s*(\d{1,4})(?:\s*[-–:]\s*(.+))?$/i.exec(v);
-    return m ? named(`Episode ${+m[1]}`, m[2]) : v.slice(0, 128);
+    if (/season/i.test(v) && /episode/i.test(v)) return cut(v, 128);
+    // Numbers are kept as digits, so a very long one is never turned into 1e+21, and 007 reads as 7
+    const num = (d: string) => d.replace(/^0+(?=\d)/, "");
+    const named = (base: string, title?: string) => cut(title?.trim() ? `${base} — ${title.trim()}` : base, 128);
+    const tail = "(?:\\s*[-–—:]\\s*(.*))?$";
+    const sep = "[\\s._-]*";
+    let m = new RegExp(`^s(\\d+)${sep}e(?:p|pisode)?${sep}(\\d+)${tail}`, "i").exec(v) ?? new RegExp(`^(\\d+)\\s*x\\s*(\\d+)${tail}`, "i").exec(v);
+    if (m) return named(`Season ${num(m[1])}, Episode ${num(m[2])}`, m[3]);
+    m = new RegExp(`^e(?:p|pisode)?\\s*(\\d+)${tail}`, "i").exec(v);
+    if (m) return named(`Episode ${num(m[1])}`, m[2]);
+    m = new RegExp(`^s(?:eason)?\\s*(\\d+)${tail}`, "i").exec(v);
+    // "S2-5" could mean anything, so a season followed by only a number is left as typed
+    return m && !/^\d+$/.test(m[2]?.trim() ?? "") ? named(`Season ${num(m[1])}`, m[2]) : cut(v, 128);
 }
 
 async function build(slot: any, index: number) {
@@ -381,7 +400,7 @@ async function build(slot: any, index: number) {
     if (slot.preset === "spotify") return spotify(slot, index);
     // Discord drops an activity with fields past its limits, so cut them to fit
     const LIMITS: Record<string, number> = { button1Text: 32, button2Text: 32, button1Url: 512, button2Url: 512, streamUrl: 512, appId: 24 };
-    const text = (key: string) => String(slot[key] ?? "").trim().slice(0, LIMITS[key] ?? 128);
+    const text = (key: string) => cut(String(slot[key] ?? "").trim(), LIMITS[key] ?? 128);
     const web = (url: string) => /^https?:\/\/[^\s/]+\.[^\s/]+/i.test(url) ? url : "";
     const [label, presetType, presetApp, site, presetDevice] = PRESETS[slot.preset] ?? PRESETS.none;
     const name = text("name") || (slot.preset !== "none" ? label : "");
@@ -415,7 +434,7 @@ async function build(slot: any, index: number) {
         details: pad(text("details")),
         state: pad(episode || text("state")),
         timestamps: times(slot, index),
-        assets: { large_image: large, large_text: large ? episode.slice(0, 32) || text("largeText") || (slot.preset === "gta6" ? "Grand Theft Auto VI" : undefined) : undefined, small_image: small, small_text: small ? text("smallText") || extra?.smallText || undefined : undefined },
+        assets: { large_image: large, large_text: large ? episode || text("largeText") || (slot.preset === "gta6" ? "Grand Theft Auto VI" : undefined) : undefined, small_image: small, small_text: small ? text("smallText") || extra?.smallText || undefined : undefined },
         buttons: buttons.length ? buttons.map(([t]) => t) : undefined,
         metadata: buttons.length ? { button_urls: buttons.map(([, url]) => url) } : undefined,
     };
@@ -457,7 +476,8 @@ function applyNow() {
 
 function change(index: number, key: string, value: unknown) {
     if (key === "preset" && store.slots[index].preset !== value) PRESET_RESET.forEach(k => store.slots[index][k] = DEFAULTS[k]);
-    store.slots[index][key] = value;
+    // The app's storage throws on a null, so a missing value becomes the default
+    store.slots[index][key] = value ?? DEFAULTS[key];
     if (key === "preset" || key === "track" || key === "on" || key === "start" || key === "end") starts[index] = Date.now();
     if (!running) return;
     clearTimeout(timer);
@@ -509,7 +529,7 @@ function loadPreset(index: number, saved: { data: Record<string, unknown>; }) {
     // The preset goes first, since choosing one clears what the last one left behind
     const { preset, ...rest } = saved.data;
     change(index, "preset", PRESETS[preset as string] ? preset : "none");
-    for (const key in DEFAULTS) if (key !== "on" && key !== "preset" && key in rest) change(index, key, rest[key]);
+    for (const key in DEFAULTS) if (key !== "on" && key !== "preset") change(index, key, key in rest ? rest[key] : DEFAULTS[key]);
     change(index, "on", true);
 }
 
@@ -524,7 +544,7 @@ function summary(slot: any) {
  * back while the save is still going through, which erased each letter as it was typed. It follows the saved value only
  * when that changed from somewhere else (Clear, a preset, a saved preset).
  */
-function Field({ index, name, label, value, note }: { index: number; name: string; label: string; value: unknown; note?: string; }) {
+function Field({ index, name, label, value, note, info }: { index: number; name: string; label: string; value: unknown; note?: string; info?: string; }) {
     const saved = value == null ? "" : String(value);
     const [text, setText] = React.useState(saved);
     const mine = React.useRef(saved);
@@ -543,6 +563,7 @@ function Field({ index, name, label, value, note }: { index: number; name: strin
             change(index, name, next);
         }} />
         {note ? <Text variant="text-sm/medium" color="text-danger">{note}</Text> : null}
+        {info ? <Text variant="text-sm/medium" color="text-muted">{info}</Text> : null}
         <RN.Pressable accessibilityRole="button" accessibilityLabel={`Clear ${label}`} disabled={!text} onPress={() => {
             mine.current = "";
             setText("");
@@ -560,7 +581,7 @@ function Settings() {
     const isSpotify = slot.preset === "spotify";
     return <ReactNative.ScrollView contentContainerStyle={{ padding: 16 }}>
         <Stack spacing={16}>
-            <TableRowGroup title="Your RPCs (tap one to edit it) · build 2026-12-16 a">
+            <TableRowGroup title="Your RPCs (tap one to edit it) · build 2026-12-22 a">
                 {Array.from({ length: SLOTS }, (_, i) => <TableRow key={i} label={`RPC ${i + 1}`} subLabel={summary(store.slots[i])}
                     trailing={i === index ? <RN.Text style={{ color: "#23a55a", fontSize: 18, fontWeight: "700" }}>✓</RN.Text> : undefined} onPress={() => setIndex(i)} />)}
             </TableRowGroup>
@@ -572,7 +593,9 @@ function Settings() {
                 <TableRow label="Clear this RPC" onPress={() => Object.entries(DEFAULTS).forEach(([key, value]) => change(index, key, value))} />
             </TableRowGroup>
             <Choice key={`preset${index}`} title="Preset" value={slot.preset} options={Object.entries(PRESETS).map(([v, [label]]) => [v, label])} onPick={v => change(index, "preset", v)} />
-            {slot.preset === "crunchyroll" ? <Field key={`episode${index}`} index={index} name="episode" label="Episode (S2E5 - Title, 2x5 or Ep 5)" value={slot.episode} /> : null}
+            {slot.preset === "crunchyroll" ? <Field key={`episode${index}`} index={index} name="episode" label="Episode or season (S2E5 - Title, 2x5, Ep 5, S3, or any text)" value={slot.episode}
+                info={String(slot.episode ?? "").trim() ? `Shows as: ${crEpisode(cut(String(slot.episode).trim(), 128))}` : undefined}
+                note={String(slot.episode ?? "").trim().length > 128 ? "Only the first 128 characters are sent" : undefined} /> : null}
             <TableRowGroup title="Saved presets">
                 <TableRow label="Save this RPC as a preset" subLabel="Named after its name; saving again replaces it" onPress={() => savePreset(index)} />
                 {savedPresets().map((p, i) => <TableRow key={`${i}${p.label}`} label={p.label} subLabel={`Tap to use in RPC ${index + 1}`}
@@ -591,7 +614,7 @@ function Settings() {
                     <TableSwitchRow label="Show elapsed time" value={slot.showElapsed} onValueChange={(v: boolean) => change(index, "showElapsed", v)} />
                 </TableRowGroup>
             </>}
-            {(isSpotify ? SPOTIFY_FIELDS : FIELDS).map(([key, label]) => <Field key={`${index}${isSpotify}${key}`} index={index} name={key} label={label} value={slot[key]} note={hint(key, String(slot[key] ?? "").trim()) || (isSpotify && key.startsWith("button") && !slot.appCard && String(slot[key] ?? "").trim() ? "Not used on Discord's own Spotify card, which brings its own Play button. Turn on \"Show the Spotify logo and cover as pictures\" to use your buttons" : undefined)} />)}
+            {(isSpotify ? SPOTIFY_FIELDS : FIELDS).map(([key, label]) => <Field key={`${index}${isSpotify}${key}`} index={index} name={key} label={label} value={slot[key]} note={(slot.preset === "crunchyroll" && String(slot.episode ?? "").trim() && (key === "state" || key === "largeText") && String(slot[key] ?? "").trim() ? "Not used: the Episode field takes this place" : "") || hint(key, String(slot[key] ?? "").trim()) || (isSpotify && key.startsWith("button") && !slot.appCard && String(slot[key] ?? "").trim() ? "Not used on Discord's own Spotify card, which brings its own Play button. Turn on \"Show the Spotify logo and cover as pictures\" to use your buttons" : undefined)} />)}
         </Stack>
     </ReactNative.ScrollView>;
 }
