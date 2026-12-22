@@ -329,7 +329,7 @@ var customRpc = (()=>{
     var SOCKET = "customrpc:standalone";
     var SLOTS = 5;
     var ASSET_APP = "1108588077900898414";
-    var SPOTIFY_ICON = "https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/Spotify_icon.svg/512px-Spotify_icon.svg.png";
+    var SPOTIFY_ICON = "https://raw.githubusercontent.com/selfhst/icons/main/png/spotify.png";
     var PRESETS = {
         none: [
             "None",
@@ -652,6 +652,10 @@ var customRpc = (()=>{
     ];
     var SPOTIFY_FIELDS = [
         [
+            "name",
+            "Name (blank is Spotify)"
+        ],
+        [
             "start",
             "Start: how far into the song you are (00:01:30 or 1:30), or a date like 2026-12-15 20:00"
         ],
@@ -704,7 +708,7 @@ var customRpc = (()=>{
         episode: "",
         rawEpisode: false,
         joinEpisode: false,
-        appCard: false,
+        realCard: false,
         on: true,
         preset: "none",
         type: "auto",
@@ -941,7 +945,7 @@ var customRpc = (()=>{
             };
             var userId = (_bunny_metro_findByStoreName = bunny.metro.findByStoreName("UserStore")) === null || _bunny_metro_findByStoreName === void 0 ? void 0 : (_bunny_metro_findByStoreName_getCurrentUser = _bunny_metro_findByStoreName.getCurrentUser()) === null || _bunny_metro_findByStoreName_getCurrentUser === void 0 ? void 0 : _bunny_metro_findByStoreName_getCurrentUser.id;
             var title = pad(text("details") || info.title || "Spotify");
-            if (!slot.appCard) {
+            if (slot.realCard && !renamed(slot)) {
                 var _bunny_metro_findByStoreName_getSessionId, _bunny_metro_findByStoreName1;
                 if (!userId) return null;
                 var cover2 = ownCover ? "spotify:".concat(ownCover) : own ? yield image(ASSET_APP, own) : "spotify:".concat(coverHash);
@@ -953,6 +957,9 @@ var customRpc = (()=>{
                     },
                     session_id: (_bunny_metro_findByStoreName1 = bunny.metro.findByStoreName("AuthenticationStore")) === null || _bunny_metro_findByStoreName1 === void 0 ? void 0 : (_bunny_metro_findByStoreName_getSessionId = _bunny_metro_findByStoreName1.getSessionId) === null || _bunny_metro_findByStoreName_getSessionId === void 0 ? void 0 : _bunny_metro_findByStoreName_getSessionId.call(_bunny_metro_findByStoreName1),
                     sync_id: track,
+                    metadata: track ? {
+                        type: "track"
+                    } : void 0,
                     flags: 48,
                     details: title,
                     state: pad(text("state")),
@@ -978,18 +985,19 @@ var customRpc = (()=>{
                 return t && /^https?:\/\/[^\s/]+\.[^\s/]+/i.test(url);
             });
             return {
-                name: "Spotify",
+                name: text("name") || "Spotify",
                 application_id: ASSET_APP,
                 type: 2,
                 flags: 1,
                 details: title,
                 state: pad(text("state")),
                 timestamps,
+                // The cover is the large picture with the Spotify logo in its corner; with no cover, the logo takes its place
                 assets: {
-                    large_image: logo,
-                    large_text: "Spotify",
-                    small_image: cover,
-                    small_text: text("largeText") || "Spotify"
+                    large_image: cover || logo,
+                    large_text: text("largeText") || "Spotify",
+                    small_image: cover ? logo : void 0,
+                    small_text: cover ? "Spotify" : void 0
                 },
                 buttons: buttons.length ? buttons.map((param)=>{
                     var [t] = param;
@@ -1050,6 +1058,23 @@ var customRpc = (()=>{
         var lines = episodeLines(field("state"), field("largeText"), episode, !!slot.joinEpisode, true);
         return lines.largeText === lines.state ? "Shows as: ".concat(lines.state) : "Status line: ".concat(lines.state, "\nPicture text: ").concat(lines.largeText);
     }
+    var typedAppId = (value)=>/^\d{5,24}$/.test(value) ? value : "";
+    function renamed(slot) {
+        var _PRESETS_slot_preset;
+        var _slot_name;
+        var name = String((_slot_name = slot.name) !== null && _slot_name !== void 0 ? _slot_name : "").trim();
+        var _PRESETS_slot_preset_;
+        return !!name && name.toLowerCase() !== ((_PRESETS_slot_preset_ = (_PRESETS_slot_preset = PRESETS[slot.preset]) === null || _PRESETS_slot_preset === void 0 ? void 0 : _PRESETS_slot_preset[0]) !== null && _PRESETS_slot_preset_ !== void 0 ? _PRESETS_slot_preset_ : "").toLowerCase();
+    }
+    function nameInfo(slot) {
+        if (!renamed(slot)) return void 0;
+        if (slot.preset === "spotify") return !slot.realCard ? void 0 : "Discord's own Spotify card always says Spotify, so with your name it is sent as a plain status with the logo and cover as pictures";
+        var _PRESETS_slot_preset;
+        var [label, , presetApp] = (_PRESETS_slot_preset = PRESETS[slot.preset]) !== null && _PRESETS_slot_preset !== void 0 ? _PRESETS_slot_preset : PRESETS.none;
+        var _slot_appId;
+        if (typedAppId(String((_slot_appId = slot.appId) !== null && _slot_appId !== void 0 ? _slot_appId : "").trim())) return "Discord may show your Application ID's own name instead. Clear it if your name doesn't appear";
+        return presetApp ? "Sent without ".concat(label, "'s application so your name shows. The picture stays") : void 0;
+    }
     function build(slot, index) {
         return _async_to_generator(function*() {
             if (!slot.on) return null;
@@ -1071,7 +1096,7 @@ var customRpc = (()=>{
             var [label, presetType, presetApp, site, presetDevice] = (_PRESETS_slot_preset = PRESETS[slot.preset]) !== null && _PRESETS_slot_preset !== void 0 ? _PRESETS_slot_preset : PRESETS.none;
             var name = text("name") || (slot.preset !== "none" ? label : "");
             if (!name) return null;
-            var appId = /^\d{5,24}$/.test(text("appId")) ? text("appId") : presetApp || "0";
+            var appId = typedAppId(text("appId")) || (presetApp && renamed(slot) ? ASSET_APP : presetApp) || "0";
             var assetApp = appId !== "0" ? appId : ASSET_APP;
             var extra = EXTRA[slot.preset];
             var _extra_image;
@@ -1230,6 +1255,7 @@ var customRpc = (()=>{
     }
     function hint(key, value) {
         if (!value) return "";
+        if (key === "track") return /track[/:][A-Za-z0-9]{22}/.test(value) ? "" : "Not used: paste the full track link, like https://open.spotify.com/track/\u2026 (short spotify.link addresses don't work)";
         if (key === "appId") return /^\d{5,24}$/.test(value) ? "" : "Not used: an application ID is only digits";
         if (/Url$|^streamUrl$/.test(key)) return /^https?:\/\/[^\s/]+\.[^\s/]+/i.test(value) ? "" : "Not used: the link must start with https://";
         if (/Image$/.test(key)) return /^(https?:\/\/|mp:|spotify:|[\w-]+$)/.test(value) ? "" : "Not used: use a link that starts with https://";
@@ -1278,7 +1304,7 @@ var customRpc = (()=>{
         var _PRESETS_slot_preset;
         var _slot_name;
         var name = String((_slot_name = slot.name) !== null && _slot_name !== void 0 ? _slot_name : "").trim();
-        var what = slot.preset === "spotify" ? "Spotify" : name || (slot.preset !== "none" ? (_PRESETS_slot_preset = PRESETS[slot.preset]) === null || _PRESETS_slot_preset === void 0 ? void 0 : _PRESETS_slot_preset[0] : "");
+        var what = slot.preset === "spotify" ? name || "Spotify" : name || (slot.preset !== "none" ? (_PRESETS_slot_preset = PRESETS[slot.preset]) === null || _PRESETS_slot_preset === void 0 ? void 0 : _PRESETS_slot_preset[0] : "");
         return !what ? "Empty" : slot.on ? what : "".concat(what, " (off)");
     }
     function Field(param) {
@@ -1352,7 +1378,7 @@ var customRpc = (()=>{
         }, /* @__PURE__ */ React.createElement(Stack, {
             spacing: 16
         }, /* @__PURE__ */ React.createElement(TableRowGroup, {
-            title: "Your RPCs (tap one to edit it) \xB7 build 2026-12-22 c"
+            title: "Your RPCs (tap one to edit it) \xB7 build 2026-12-22 e"
         }, Array.from({
             length: SLOTS
         }, (_, i)=>/* @__PURE__ */ React.createElement(TableRow, {
@@ -1447,10 +1473,10 @@ var customRpc = (()=>{
             }))), isSpotify && /* @__PURE__ */ React.createElement(TableRowGroup, {
             title: "Spotify card"
         }, /* @__PURE__ */ React.createElement(TableSwitchRow, {
-            label: "Show the Spotify logo and cover as pictures",
-            subLabel: "Off (recommended) is Discord's own Spotify card, with the Spotify mark after the title. On is a plain status with the logo and cover as pictures, and it can carry your own buttons.",
-            value: !!slot.appCard,
-            onValueChange: (v)=>change(index, "appCard", v)
+            label: "Use Discord's own Spotify card (experimental)",
+            subLabel: "Off (recommended): a Listening status with the song, artist, cover, Spotify logo, progress bar and your own buttons. On: the shape of Discord's real card, which may not show from this plugin.",
+            value: !!slot.realCard,
+            onValueChange: (v)=>change(index, "realCard", v)
         })), !isSpotify && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Choice, {
             key: "type".concat(index),
             title: "Activity type",
@@ -1472,7 +1498,8 @@ var customRpc = (()=>{
                 name: key,
                 label,
                 value: slot[key],
-                note: hint(key, String((_slot_key = slot[key]) !== null && _slot_key !== void 0 ? _slot_key : "").trim()) || (isSpotify && key.startsWith("button") && !slot.appCard && String((_slot_key1 = slot[key]) !== null && _slot_key1 !== void 0 ? _slot_key1 : "").trim() ? 'Not used on Discord\'s own Spotify card, which brings its own Play button. Turn on "Show the Spotify logo and cover as pictures" to use your buttons' : void 0)
+                info: key === "name" ? nameInfo(slot) : void 0,
+                note: hint(key, String((_slot_key = slot[key]) !== null && _slot_key !== void 0 ? _slot_key : "").trim()) || (isSpotify && key.startsWith("button") && slot.realCard && !renamed(slot) && String((_slot_key1 = slot[key]) !== null && _slot_key1 !== void 0 ? _slot_key1 : "").trim() ? "Not used on Discord's own Spotify card, which brings its own Play button. Turn off \"Use Discord's own Spotify card\" to use your buttons" : void 0)
             });
         })));
     }
