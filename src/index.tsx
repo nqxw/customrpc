@@ -66,7 +66,7 @@ const SLOTS = 5;
 // Used only to turn image links into Discord image paths when no application is chosen
 const ASSET_APP = "1108588077900898414";
 // The pictures rpc.py uses for its Spotify status
-const SPOTIFY_ICON = "https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/Spotify_icon.svg/512px-Spotify_icon.svg.png";
+const SPOTIFY_ICON = "https://raw.githubusercontent.com/selfhst/icons/main/png/spotify.png";
 
 // key: [label, activity type, application ID, website for the icon, device]
 // Presets that rpc.py (fade) defines follow it: its application IDs (YouTube, Twitch and Netflix have none), activity types,
@@ -141,13 +141,14 @@ const FIELDS = [
 ];
 // The Spotify preset has its own fields: Discord draws that card itself
 const SPOTIFY_FIELDS = [
+    ["name", "Name (blank is Spotify)"],
     ["start", "Start: how far into the song you are (00:01:30 or 1:30), or a date like 2026-12-15 20:00"],
     ["end", "End: the song's full length (00:03:45 or 3:45), or a date like 2026-12-15 22:00"],
     ["track", "Spotify track link (fills in the title and cover)"], ["details", "Song title (blank uses the track's)"], ["state", "Artist"],
     ["largeText", "Album"], ["length", "Track length, like 3:25 or 00:03:25"], ["largeImage", "Cover image link (blank uses the track's)"],
     ["button1Text", "Button 1 text"], ["button1Url", "Button 1 link"], ["button2Text", "Button 2 text"], ["button2Url", "Button 2 link"],
 ];
-const DEFAULTS: Record<string, unknown> = { episode: "", rawEpisode: false, joinEpisode: false, appCard: false, on: true, preset: "none", type: "auto", showElapsed: true, ...Object.fromEntries([...FIELDS, ...SPOTIFY_FIELDS].map(([key]) => [key, ""])) };
+const DEFAULTS: Record<string, unknown> = { episode: "", rawEpisode: false, joinEpisode: false, realCard: false, on: true, preset: "none", type: "auto", showElapsed: true, ...Object.fromEntries([...FIELDS, ...SPOTIFY_FIELDS].map(([key]) => [key, ""])) };
 
 // Settings from before there were slots become the first one
 if (!store.slots) store.slots = Array.from({ length: SLOTS }, (_, i) =>
@@ -324,7 +325,8 @@ async function spotify(slot: any, index: number) {
     const userId = bunny.metro.findByStoreName("UserStore")?.getCurrentUser()?.id;
     const title = pad(text("details") || info.title || "Spotify");
 
-    if (!slot.appCard) {
+    // The real card is always titled Spotify, so a name of your own uses the picture style
+    if (slot.realCard && !renamed(slot)) {
         // Discord's own Spotify card, in the shape rpc.py sends it: the name Spotify, Listening, no application, flags 48, a
         // party of spotify:<your id> and a spotify: cover. It carries no id of its own, so Discord treats it as Spotify
         if (!userId) return null;
@@ -335,6 +337,7 @@ async function spotify(slot: any, index: number) {
             party: { id: `spotify:${userId}` },
             session_id: bunny.metro.findByStoreName("AuthenticationStore")?.getSessionId?.(),
             sync_id: track,
+            metadata: track ? { type: "track" } : undefined,
             flags: 48,
             details: title,
             state: pad(text("state")),
@@ -351,14 +354,15 @@ async function spotify(slot: any, index: number) {
     // Only the buttons you write are sent; the card brings none of its own
     const buttons = [1, 2].map(n => [text(`button${n}Text`).slice(0, 32), text(`button${n}Url`)]).filter(([t, url]) => t && /^https?:\/\/[^\s/]+\.[^\s/]+/i.test(url));
     return {
-        name: "Spotify",
+        name: text("name") || "Spotify",
         application_id: ASSET_APP,
         type: 2,
         flags: 1,
         details: title,
         state: pad(text("state")),
         timestamps,
-        assets: { large_image: logo, large_text: "Spotify", small_image: cover, small_text: text("largeText") || "Spotify" },
+        // The cover is the large picture with the Spotify logo in its corner; with no cover, the logo takes its place
+        assets: { large_image: cover || logo, large_text: text("largeText") || "Spotify", small_image: cover ? logo : undefined, small_text: cover ? "Spotify" : undefined },
         buttons: buttons.length ? buttons.map(([t]) => t) : undefined,
         metadata: buttons.length ? { button_urls: buttons.map(([, url]) => url) } : undefined,
     };
@@ -422,6 +426,23 @@ function episodePreview(slot: any) {
     return lines.largeText === lines.state ? `Shows as: ${lines.state}` : `Status line: ${lines.state}\nPicture text: ${lines.largeText}`;
 }
 
+const typedAppId = (value: string) => /^\d{5,24}$/.test(value) ? value : "";
+
+/** Whether the Name field holds something other than the preset's own name */
+function renamed(slot: any) {
+    const name = String(slot.name ?? "").trim();
+    return !!name && name.toLowerCase() !== (PRESETS[slot.preset]?.[0] ?? "").toLowerCase();
+}
+
+/** Said under the Name box, so it's clear what a name of your own changes */
+function nameInfo(slot: any) {
+    if (!renamed(slot)) return undefined;
+    if (slot.preset === "spotify") return !slot.realCard ? undefined : "Discord's own Spotify card always says Spotify, so with your name it is sent as a plain status with the logo and cover as pictures";
+    const [label, , presetApp] = PRESETS[slot.preset] ?? PRESETS.none;
+    if (typedAppId(String(slot.appId ?? "").trim())) return "Discord may show your Application ID's own name instead. Clear it if your name doesn't appear";
+    return presetApp ? `Sent without ${label}'s application so your name shows. The picture stays` : undefined;
+}
+
 async function build(slot: any, index: number) {
     if (!slot.on) return null;
     if (slot.preset === "spotify") return spotify(slot, index);
@@ -433,7 +454,9 @@ async function build(slot: any, index: number) {
     const name = text("name") || (slot.preset !== "none" ? label : "");
     // Nothing is shown until there's something to show
     if (!name) return null;
-    const appId = /^\d{5,24}$/.test(text("appId")) ? text("appId") : presetApp || "0";
+    // A recognised application (Crunchyroll, a game) can make Discord show its own name instead of yours, so a name you
+    // write yourself is sent under the shared application, unless you typed an application ID of your own
+    const appId = typedAppId(text("appId")) || (presetApp && renamed(slot) ? ASSET_APP : presetApp) || "0";
     const assetApp = appId !== "0" ? appId : ASSET_APP;
     const extra = EXTRA[slot.preset];
     const icon = extra?.image ?? (site ? `https://www.google.com/s2/favicons?domain=${site}&sz=256` : "");
@@ -524,6 +547,7 @@ function Choice({ title, value, options, onPick }: { title: string; value: strin
 /** Says why a field would be ignored, so a silent skip isn't a surprise */
 function hint(key: string, value: string) {
     if (!value) return "";
+    if (key === "track") return /track[/:][A-Za-z0-9]{22}/.test(value) ? "" : "Not used: paste the full track link, like https://open.spotify.com/track/… (short spotify.link addresses don't work)";
     if (key === "appId") return /^\d{5,24}$/.test(value) ? "" : "Not used: an application ID is only digits";
     if (/Url$|^streamUrl$/.test(key)) return /^https?:\/\/[^\s/]+\.[^\s/]+/i.test(value) ? "" : "Not used: the link must start with https://";
     if (/Image$/.test(key)) return /^(https?:\/\/|mp:|spotify:|[\w-]+$)/.test(value) ? "" : "Not used: use a link that starts with https://";
@@ -563,7 +587,7 @@ function loadPreset(index: number, saved: { data: Record<string, unknown>; }) {
 
 function summary(slot: any) {
     const name = String(slot.name ?? "").trim();
-    const what = slot.preset === "spotify" ? "Spotify" : name || (slot.preset !== "none" ? PRESETS[slot.preset]?.[0] : "");
+    const what = slot.preset === "spotify" ? name || "Spotify" : name || (slot.preset !== "none" ? PRESETS[slot.preset]?.[0] : "");
     return !what ? "Empty" : slot.on ? what : `${what} (off)`;
 }
 
@@ -609,7 +633,7 @@ function Settings() {
     const isSpotify = slot.preset === "spotify";
     return <ReactNative.ScrollView contentContainerStyle={{ padding: 16 }}>
         <Stack spacing={16}>
-            <TableRowGroup title="Your RPCs (tap one to edit it) · build 2026-12-22 c">
+            <TableRowGroup title="Your RPCs (tap one to edit it) · build 2026-12-22 e">
                 {Array.from({ length: SLOTS }, (_, i) => <TableRow key={i} label={`RPC ${i + 1}`} subLabel={summary(store.slots[i])}
                     trailing={i === index ? <RN.Text style={{ color: "#23a55a", fontSize: 18, fontWeight: "700" }}>✓</RN.Text> : undefined} onPress={() => setIndex(i)} />)}
             </TableRowGroup>
@@ -640,7 +664,7 @@ function Settings() {
                     ])} />)}
             </TableRowGroup>
             {isSpotify && <TableRowGroup title="Spotify card">
-                <TableSwitchRow label="Show the Spotify logo and cover as pictures" subLabel="Off (recommended) is Discord's own Spotify card, with the Spotify mark after the title. On is a plain status with the logo and cover as pictures, and it can carry your own buttons." value={!!slot.appCard} onValueChange={(v: boolean) => change(index, "appCard", v)} />
+                <TableSwitchRow label="Use Discord's own Spotify card (experimental)" subLabel="Off (recommended): a Listening status with the song, artist, cover, Spotify logo, progress bar and your own buttons. On: the shape of Discord's real card, which may not show from this plugin." value={!!slot.realCard} onValueChange={(v: boolean) => change(index, "realCard", v)} />
             </TableRowGroup>}
             {!isSpotify && <>
                 <Choice key={`type${index}`} title="Activity type" value={slot.type} options={TYPES} onPick={v => change(index, "type", v)} />
@@ -648,7 +672,7 @@ function Settings() {
                     <TableSwitchRow label="Show elapsed time" value={slot.showElapsed} onValueChange={(v: boolean) => change(index, "showElapsed", v)} />
                 </TableRowGroup>
             </>}
-            {(isSpotify ? SPOTIFY_FIELDS : FIELDS).map(([key, label]) => <Field key={`${index}${isSpotify}${key}`} index={index} name={key} label={label} value={slot[key]} note={hint(key, String(slot[key] ?? "").trim()) || (isSpotify && key.startsWith("button") && !slot.appCard && String(slot[key] ?? "").trim() ? "Not used on Discord's own Spotify card, which brings its own Play button. Turn on \"Show the Spotify logo and cover as pictures\" to use your buttons" : undefined)} />)}
+            {(isSpotify ? SPOTIFY_FIELDS : FIELDS).map(([key, label]) => <Field key={`${index}${isSpotify}${key}`} index={index} name={key} label={label} value={slot[key]} info={key === "name" ? nameInfo(slot) : undefined} note={hint(key, String(slot[key] ?? "").trim()) || (isSpotify && key.startsWith("button") && slot.realCard && !renamed(slot) && String(slot[key] ?? "").trim() ? "Not used on Discord's own Spotify card, which brings its own Play button. Turn off \"Use Discord's own Spotify card\" to use your buttons" : undefined)} />)}
         </Stack>
     </ReactNative.ScrollView>;
 }
