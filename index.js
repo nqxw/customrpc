@@ -549,8 +549,9 @@ var customRpc = (()=>{
         fortnite: {},
         valorant: {},
         league: {},
+        // A real picture: the "crunchyroll" asset name rpc.py uses showed as an empty space on a phone
         crunchyroll: {
-            asset: "crunchyroll"
+            image: "https://raw.githubusercontent.com/selfhst/icons/main/png/crunchyroll.png"
         },
         quest: {
             image: "https://static.xx.fbcdn.net/rsrc.php/v3/y2/r/y69PlA_drVE.png"
@@ -701,6 +702,8 @@ var customRpc = (()=>{
     ];
     var DEFAULTS = _object_spread({
         episode: "",
+        rawEpisode: false,
+        joinEpisode: false,
         appCard: false,
         on: true,
         preset: "none",
@@ -1024,6 +1027,29 @@ var customRpc = (()=>{
         var _m__trim;
         return m && !/^\d+$/.test((_m__trim = (_m_ = m[2]) === null || _m_ === void 0 ? void 0 : _m_.trim()) !== null && _m__trim !== void 0 ? _m__trim : "") ? named("Season ".concat(num(m[1])), m[2]) : cut(v, 128);
     }
+    function episodeLine(slot) {
+        if (slot.preset !== "crunchyroll") return "";
+        var _slot_episode;
+        var typed = cut(String((_slot_episode = slot.episode) !== null && _slot_episode !== void 0 ? _slot_episode : "").trim(), 128);
+        return slot.rawEpisode ? typed : crEpisode(typed);
+    }
+    function episodeLines(state, largeText, episode, join, hasPicture) {
+        var joined = !!state && !!episode && (join || !hasPicture || !!largeText);
+        return {
+            state: joined ? cut("".concat(episode, " \xb7 ").concat(state), 128) : state || episode,
+            largeText: largeText || episode
+        };
+    }
+    function episodePreview(slot) {
+        var episode = episodeLine(slot);
+        if (!episode) return void 0;
+        var field = (key)=>{
+            var _slot_key;
+            return cut(String((_slot_key = slot[key]) !== null && _slot_key !== void 0 ? _slot_key : "").trim(), 128);
+        };
+        var lines = episodeLines(field("state"), field("largeText"), episode, !!slot.joinEpisode, true);
+        return lines.largeText === lines.state ? "Shows as: ".concat(lines.state) : "Status line: ".concat(lines.state, "\nPicture text: ").concat(lines.largeText);
+    }
     function build(slot, index) {
         return _async_to_generator(function*() {
             if (!slot.on) return null;
@@ -1056,7 +1082,8 @@ var customRpc = (()=>{
                 image(assetApp, text("smallImage") || (extra === null || extra === void 0 ? void 0 : extra.small) || "")
             ]);
             var type = slot.type === "auto" ? presetType : Number(slot.type);
-            var episode = slot.preset === "crunchyroll" ? crEpisode(text("episode")) : "";
+            var episode = episodeLine(slot);
+            var lines = episodeLines(text("state"), text("largeText"), episode, !!slot.joinEpisode, !!large);
             var platform = presetDevice || void 0;
             var mine = [
                 1,
@@ -1083,11 +1110,11 @@ var customRpc = (()=>{
                 flags: platform ? void 0 : 1,
                 platform,
                 details: pad(text("details")),
-                state: pad(episode || text("state")),
+                state: pad(lines.state),
                 timestamps: times(slot, index),
                 assets: {
                     large_image: large,
-                    large_text: large ? episode || text("largeText") || (slot.preset === "gta6" ? "Grand Theft Auto VI" : void 0) : void 0,
+                    large_text: large ? lines.largeText || (slot.preset === "gta6" ? "Grand Theft Auto VI" : void 0) : void 0,
                     small_image: small,
                     small_text: small ? text("smallText") || (extra === null || extra === void 0 ? void 0 : extra.smallText) || void 0 : void 0
                 },
@@ -1144,6 +1171,8 @@ var customRpc = (()=>{
     }
     var PRESET_RESET = [
         "episode",
+        "rawEpisode",
+        "joinEpisode",
         "start",
         "end",
         "name",
@@ -1315,7 +1344,7 @@ var customRpc = (()=>{
         var _store_slots_index;
         var slot = (_store_slots_index = store.slots[index]) !== null && _store_slots_index !== void 0 ? _store_slots_index : store.slots[index] = _object_spread({}, DEFAULTS);
         var isSpotify = slot.preset === "spotify";
-        var _slot_episode, _slot_episode1;
+        var _slot_episode;
         return /* @__PURE__ */ React.createElement(ReactNative.ScrollView, {
             contentContainerStyle: {
                 padding: 16
@@ -1323,7 +1352,7 @@ var customRpc = (()=>{
         }, /* @__PURE__ */ React.createElement(Stack, {
             spacing: 16
         }, /* @__PURE__ */ React.createElement(TableRowGroup, {
-            title: "Your RPCs (tap one to edit it) \xB7 build 2026-12-22 a"
+            title: "Your RPCs (tap one to edit it) \xB7 build 2026-12-22 c"
         }, Array.from({
             length: SLOTS
         }, (_, i)=>/* @__PURE__ */ React.createElement(TableRow, {
@@ -1370,15 +1399,27 @@ var customRpc = (()=>{
                 ];
             }),
             onPick: (v)=>change(index, "preset", v)
-        }), slot.preset === "crunchyroll" ? /* @__PURE__ */ React.createElement(Field, {
+        }), slot.preset === "crunchyroll" ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Field, {
             key: "episode".concat(index),
             index,
             name: "episode",
             label: "Episode or season (S2E5 - Title, 2x5, Ep 5, S3, or any text)",
             value: slot.episode,
-            info: String((_slot_episode = slot.episode) !== null && _slot_episode !== void 0 ? _slot_episode : "").trim() ? "Shows as: ".concat(crEpisode(cut(String(slot.episode).trim(), 128))) : void 0,
-            note: String((_slot_episode1 = slot.episode) !== null && _slot_episode1 !== void 0 ? _slot_episode1 : "").trim().length > 128 ? "Only the first 128 characters are sent" : void 0
-        }) : null, /* @__PURE__ */ React.createElement(TableRowGroup, {
+            info: episodePreview(slot),
+            note: String((_slot_episode = slot.episode) !== null && _slot_episode !== void 0 ? _slot_episode : "").trim().length > 128 ? "Only the first 128 characters are sent" : void 0
+        }), /* @__PURE__ */ React.createElement(TableRowGroup, {
+            title: "Episode style"
+        }, /* @__PURE__ */ React.createElement(TableSwitchRow, {
+            label: "Show the episode exactly as typed",
+            subLabel: "Off writes S2E5 as Season 2, Episode 5",
+            value: !!slot.rawEpisode,
+            onValueChange: (v)=>change(index, "rawEpisode", v)
+        }), /* @__PURE__ */ React.createElement(TableSwitchRow, {
+            label: "Episode and State on one line",
+            subLabel: "On: Episode \xB7 State. Off: State on the status line, the episode in the picture's text",
+            value: !!slot.joinEpisode,
+            onValueChange: (v)=>change(index, "joinEpisode", v)
+        }))) : null, /* @__PURE__ */ React.createElement(TableRowGroup, {
             title: "Saved presets"
         }, /* @__PURE__ */ React.createElement(TableRow, {
             label: "Save this RPC as a preset",
@@ -1424,14 +1465,14 @@ var customRpc = (()=>{
             onValueChange: (v)=>change(index, "showElapsed", v)
         }))), (isSpotify ? SPOTIFY_FIELDS : FIELDS).map((param)=>{
             var [key, label] = param;
-            var _slot_episode, _slot_key, _slot_key1, _slot_key2;
+            var _slot_key, _slot_key1;
             return /* @__PURE__ */ React.createElement(Field, {
                 key: "".concat(index).concat(isSpotify).concat(key),
                 index,
                 name: key,
                 label,
                 value: slot[key],
-                note: (slot.preset === "crunchyroll" && String((_slot_episode = slot.episode) !== null && _slot_episode !== void 0 ? _slot_episode : "").trim() && (key === "state" || key === "largeText") && String((_slot_key = slot[key]) !== null && _slot_key !== void 0 ? _slot_key : "").trim() ? "Not used: the Episode field takes this place" : "") || hint(key, String((_slot_key1 = slot[key]) !== null && _slot_key1 !== void 0 ? _slot_key1 : "").trim()) || (isSpotify && key.startsWith("button") && !slot.appCard && String((_slot_key2 = slot[key]) !== null && _slot_key2 !== void 0 ? _slot_key2 : "").trim() ? 'Not used on Discord\'s own Spotify card, which brings its own Play button. Turn on "Show the Spotify logo and cover as pictures" to use your buttons' : void 0)
+                note: hint(key, String((_slot_key = slot[key]) !== null && _slot_key !== void 0 ? _slot_key : "").trim()) || (isSpotify && key.startsWith("button") && !slot.appCard && String((_slot_key1 = slot[key]) !== null && _slot_key1 !== void 0 ? _slot_key1 : "").trim() ? 'Not used on Discord\'s own Spotify card, which brings its own Play button. Turn on "Show the Spotify logo and cover as pictures" to use your buttons' : void 0)
             });
         })));
     }
