@@ -25,6 +25,10 @@ Presets never add buttons of their own. Only the buttons you write in the Button
 
 ## Spotify
 
+For the genuine "Listening to Spotify" card, connect Spotify in Discord's settings under Connections and play music; Discord shows that itself, and this preset isn't needed. The preset is for showing a song you choose.
+
+If nothing shows: check that Discord's activity sharing is on, then tap "Copy what is being sent" in the RPC's settings. Requests for the track and pictures are given up on after 8 seconds and tried again a minute later, up to 5 times.
+
 By default the preset is a "Listening to Spotify" status with the song, artist, cover, Spotify logo, progress bar and up to two buttons of your own. It works the same way as the other presets.
 
 Paste a full track link (`https://open.spotify.com/track/...`) to fill in the title and cover from Spotify's public oEmbed information. That doesn't include the artist, album or length, so type those in Artist, Album and Track length (3:25 is assumed otherwise, unless End is set).

@@ -764,6 +764,26 @@ var customRpc = (()=>{
     var generation = 0;
     var timer;
     var loop;
+    var REQUEST_LIMIT = 8e3;
+    function inTime(request) {
+        return new Promise((resolve, reject)=>{
+            var giveUp = setTimeout(()=>reject(new Error("no answer in time")), REQUEST_LIMIT);
+            Promise.resolve(request).then((value)=>{
+                clearTimeout(giveUp);
+                resolve(value);
+            }, (error)=>{
+                clearTimeout(giveUp);
+                reject(error);
+            });
+        });
+    }
+    var tries = /* @__PURE__ */ new Map();
+    var RETRIES = 5;
+    var failure = (key)=>{
+        var _tries_get;
+        tries.set(key, ((_tries_get = tries.get(key)) !== null && _tries_get !== void 0 ? _tries_get : 0) + 1);
+        failed.set(key, Date.now() + 6e4);
+    };
     function image(appId, link) {
         return _async_to_generator(function*() {
             if (!/^https?:\/\//.test(link)) return link || void 0;
@@ -783,14 +803,14 @@ var customRpc = (()=>{
                         ASSET_APP
                     ]){
                         try {
-                            var res = yield http.post({
+                            var res = yield inTime(http.post({
                                 url: "/applications/".concat(app, "/external-assets"),
                                 body: {
                                     urls: [
                                         url
                                     ]
                                 }
-                            });
+                            }));
                             var _res_body;
                             var body = (_res_body = res === null || res === void 0 ? void 0 : res.body) !== null && _res_body !== void 0 ? _res_body : res;
                             var _body_assets, _ref;
@@ -812,7 +832,8 @@ var customRpc = (()=>{
                 } catch (e) {
                     vendetta.logger.warn("CustomRPC couldn't load an image", e);
                 }
-                if (!cache.has(url)) failed.set(url, Date.now() + 6e4);
+                if (!cache.has(url)) failure(url);
+                else failed.delete(url);
                 problems.splice(0, problems.length - 6);
             }
             return cache.get(url);
@@ -824,15 +845,24 @@ var customRpc = (()=>{
     };
     function trackInfo(id) {
         return _async_to_generator(function*() {
-            if (!tracks.has(id)) {
+            var key = "track:".concat(id);
+            var _failed_get;
+            if (!tracks.has(id) && !(((_failed_get = failed.get(key)) !== null && _failed_get !== void 0 ? _failed_get : 0) > Date.now())) {
                 try {
-                    var data = yield (yield fetch("https://open.spotify.com/oembed?url=https://open.spotify.com/track/".concat(id))).json();
+                    var res = yield inTime(fetch("https://open.spotify.com/oembed?url=https://open.spotify.com/track/".concat(id)));
+                    if (res.ok === false) throw new Error("Spotify answered ".concat(res.status));
+                    var data = yield inTime(res.json());
                     var _data_thumbnail_url;
                     tracks.set(id, {
                         title: data.title,
                         cover: spotifyCover(String((_data_thumbnail_url = data.thumbnail_url) !== null && _data_thumbnail_url !== void 0 ? _data_thumbnail_url : ""))
                     });
+                    failed.delete(key);
                 } catch (e) {
+                    failure(key);
+                    var _e_message;
+                    problems.push("Track lookup: ".concat((_e_message = e === null || e === void 0 ? void 0 : e.message) !== null && _e_message !== void 0 ? _e_message : e));
+                    problems.splice(0, problems.length - 6);
                     vendetta.logger.warn("CustomRPC couldn't look up the track", e);
                 }
             }
@@ -1178,19 +1208,22 @@ var customRpc = (()=>{
             }, (_, i)=>build(store.slots[i], i).catch((e)=>{
                     vendetta.logger.error("CustomRPC: RPC ".concat(i + 1, " failed"), e);
                     return null;
+                }).then((activity)=>{
+                    if (!running || current !== generation) return activity;
+                    sent[i] = activity;
+                    if (activity) {
+                        live.add(i);
+                        send(i, activity);
+                    } else if (live.delete(i)) send(i, {});
+                    return activity;
                 })));
             if (!running || current !== generation) return;
-            activities.forEach((activity, i)=>{
-                sent[i] = activity;
-                if (activity) {
-                    live.add(i);
-                    send(i, activity);
-                } else if (live.delete(i)) send(i, {});
-            });
             var ends = activities.map((a)=>{
                 var _a_timestamps;
                 return a === null || a === void 0 ? void 0 : (_a_timestamps = a.timestamps) === null || _a_timestamps === void 0 ? void 0 : _a_timestamps.end;
             }).filter(Boolean);
+            var _tries_get;
+            for (var [key, at] of failed)if (at > Date.now() && ((_tries_get = tries.get(key)) !== null && _tries_get !== void 0 ? _tries_get : 0) < RETRIES) ends.push(at);
             if (ends.length) loop = setTimeout(update, Math.min(6 * 36e5, Math.max(1e3, Math.min(...ends) - Date.now() + 500)));
         })();
     }
@@ -1364,6 +1397,21 @@ var customRpc = (()=>{
             }
         }, "Clear")));
     }
+    function copyDetails(index) {
+        var slot = store.slots[index];
+        var text = [
+            "CustomRpc+ RPC ".concat(index + 1, ", preset ").concat(slot.preset),
+            sent[index] ? JSON.stringify(sent[index], null, 1) : "Nothing is being sent",
+            ...problems
+        ].join("\n");
+        try {
+            var _bunny_ui_toasts_showToast, _bunny_ui_toasts, _bunny_ui;
+            bunny.metro.common.clipboard.setString(text);
+            (_bunny_ui = bunny.ui) === null || _bunny_ui === void 0 ? void 0 : (_bunny_ui_toasts = _bunny_ui.toasts) === null || _bunny_ui_toasts === void 0 ? void 0 : (_bunny_ui_toasts_showToast = _bunny_ui_toasts.showToast) === null || _bunny_ui_toasts_showToast === void 0 ? void 0 : _bunny_ui_toasts_showToast.call(_bunny_ui_toasts, "Copied");
+        } catch (e) {
+            ReactNative.Alert.alert("Details", text);
+        }
+    }
     function Settings() {
         vendetta.storage.useProxy(store);
         var [index, setIndex] = React.useState(0);
@@ -1378,7 +1426,7 @@ var customRpc = (()=>{
         }, /* @__PURE__ */ React.createElement(Stack, {
             spacing: 16
         }, /* @__PURE__ */ React.createElement(TableRowGroup, {
-            title: "Your RPCs (tap one to edit it) \xB7 build 2026-12-22 e"
+            title: "Your RPCs (tap one to edit it) \xB7 build 2026-12-22 f"
         }, Array.from({
             length: SLOTS
         }, (_, i)=>/* @__PURE__ */ React.createElement(TableRow, {
@@ -1403,6 +1451,10 @@ var customRpc = (()=>{
             label: "Show what is being sent",
             subLabel: "For finding out why a preset looks wrong",
             onPress: ()=>ReactNative.Alert.alert("RPC ".concat(index + 1), (sent[index] ? JSON.stringify(sent[index], null, 1) : "Nothing is being sent (it is off or empty)") + (problems.length ? "\n\nProblems:\n".concat(problems.join("\n")) : ""))
+        }), /* @__PURE__ */ React.createElement(TableRow, {
+            label: "Copy what is being sent",
+            subLabel: problems.length ? "Last problem: ".concat(problems[problems.length - 1].slice(0, 90)) : "Handy to send along if a preset doesn't show",
+            onPress: ()=>copyDetails(index)
         }), /* @__PURE__ */ React.createElement(TableRow, {
             label: "Apply now",
             subLabel: "Changes apply by themselves after a moment",
@@ -1472,7 +1524,10 @@ var customRpc = (()=>{
                     ])
             }))), isSpotify && /* @__PURE__ */ React.createElement(TableRowGroup, {
             title: "Spotify card"
-        }, /* @__PURE__ */ React.createElement(TableSwitchRow, {
+        }, /* @__PURE__ */ React.createElement(TableRow, {
+            label: "Want the genuine Spotify card?",
+            subLabel: "Connect Spotify in Discord's settings under Connections, then play music. Discord shows it itself; turn this RPC off so there aren't two."
+        }), /* @__PURE__ */ React.createElement(TableSwitchRow, {
             label: "Use Discord's own Spotify card (experimental)",
             subLabel: "Off (recommended): a Listening status with the song, artist, cover, Spotify logo, progress bar and your own buttons. On: the shape of Discord's real card, which may not show from this plugin.",
             value: !!slot.realCard,
