@@ -180,6 +180,24 @@ let generation = 0;
 let timer: any;
 let loop: any;
 
+/** A request that never answers would leave the status unsent, so each one is given up on after a while */
+const REQUEST_LIMIT = 8000;
+function inTime<T>(request: Promise<T>): Promise<T> {
+    return new Promise((resolve, reject) => {
+        const giveUp = setTimeout(() => reject(new Error("no answer in time")), REQUEST_LIMIT);
+        Promise.resolve(request).then(
+            value => { clearTimeout(giveUp); resolve(value); },
+            error => { clearTimeout(giveUp); reject(error); });
+    });
+}
+/** How often each picture or track has failed, so it is retried a few times and then left alone */
+const tries = new Map<string, number>();
+const RETRIES = 5;
+const failure = (key: string) => {
+    tries.set(key, (tries.get(key) ?? 0) + 1);
+    failed.set(key, Date.now() + 60000);
+};
+
 async function image(appId: string, link: string) {
     if (!/^https?:\/\//.test(link)) return link || undefined;
     // A picture's own page on imgur isn't the picture
@@ -194,7 +212,7 @@ async function image(appId: string, link: string) {
             // A preset's own application sometimes refuses the upload, so the shared one is the second try
             for (const app of appId === ASSET_APP ? [appId] : [appId, ASSET_APP]) {
                 try {
-                    const res = await http.post({ url: `/applications/${app}/external-assets`, body: { urls: [url] } });
+                    const res: any = await inTime(http.post({ url: `/applications/${app}/external-assets`, body: { urls: [url] } }));
                     const body = res?.body ?? res;
                     const item = Array.isArray(body) ? body[0] : (body?.assets ?? body?.external_assets ?? [body])[0];
                     const path = item?.external_asset_path ?? item?.externalAssetPath ?? item?.path;
@@ -206,7 +224,8 @@ async function image(appId: string, link: string) {
         } catch (e) {
             vendetta.logger.warn("CustomRPC couldn't load an image", e);
         }
-        if (!cache.has(url)) failed.set(url, Date.now() + 60000);
+        if (!cache.has(url)) failure(url);
+        else failed.delete(url);
         problems.splice(0, problems.length - 6);
     }
     return cache.get(url);
@@ -217,11 +236,18 @@ const spotifyCover = (url: string) => url.match(/^(?:spotify:|https:\/\/(?:i\.sc
 
 /** The title and cover of a track, from Spotify's public embed information; nothing is signed in */
 async function trackInfo(id: string) {
-    if (!tracks.has(id)) {
+    const key = `track:${id}`;
+    if (!tracks.has(id) && !((failed.get(key) ?? 0) > Date.now())) {
         try {
-            const data = await (await fetch(`https://open.spotify.com/oembed?url=https://open.spotify.com/track/${id}`)).json();
+            const res: any = await inTime(fetch(`https://open.spotify.com/oembed?url=https://open.spotify.com/track/${id}`));
+            if (res.ok === false) throw new Error(`Spotify answered ${res.status}`);
+            const data: any = await inTime(res.json());
             tracks.set(id, { title: data.title, cover: spotifyCover(String(data.thumbnail_url ?? "")) });
-        } catch (e) {
+            failed.delete(key);
+        } catch (e: any) {
+            failure(key);
+            problems.push(`Track lookup: ${e?.message ?? e}`);
+            problems.splice(0, problems.length - 6);
             vendetta.logger.warn("CustomRPC couldn't look up the track", e);
         }
     }
@@ -500,20 +526,24 @@ const send = (index: number, activity: object) => FluxDispatcher.dispatch({ type
 async function update() {
     const current = ++generation;
     clearTimeout(loop);
+    // Each status goes out as soon as it is ready, so a slow picture in one doesn't hold back the others
     const activities = await Promise.all(Array.from({ length: SLOTS }, (_, i) => build(store.slots[i], i).catch(e => {
         vendetta.logger.error(`CustomRPC: RPC ${i + 1} failed`, e);
         return null;
-    })));
-    if (!running || current !== generation) return;
-    activities.forEach((activity: any, i) => {
+    }).then((activity: any) => {
+        if (!running || current !== generation) return activity;
         sent[i] = activity;
         if (activity) {
             live.add(i);
             send(i, activity);
         } else if (live.delete(i)) send(i, {});
-    });
+        return activity;
+    })));
+    if (!running || current !== generation) return;
     const ends = activities.map((a: any) => a?.timestamps?.end).filter(Boolean);
     // A timer can't be set further out than about 24 days (past that it would fire at once, over and over), so a far-off end is checked again in six hours
+    // A picture or track that failed is tried again once its minute is over
+    for (const [key, at] of failed) if (at > Date.now() && (tries.get(key) ?? 0) < RETRIES) ends.push(at);
     if (ends.length) loop = setTimeout(update, Math.min(6 * 3600_000, Math.max(1000, Math.min(...ends) - Date.now() + 500)));
 }
 
@@ -626,6 +656,17 @@ function Field({ index, name, label, value, note, info }: { index: number; name:
     </Stack>;
 }
 
+function copyDetails(index: number) {
+    const slot = store.slots[index];
+    const text = [`CustomRpc+ RPC ${index + 1}, preset ${slot.preset}`, sent[index] ? JSON.stringify(sent[index], null, 1) : "Nothing is being sent", ...problems].join("\n");
+    try {
+        bunny.metro.common.clipboard.setString(text);
+        bunny.ui?.toasts?.showToast?.("Copied");
+    } catch {
+        ReactNative.Alert.alert("Details", text);
+    }
+}
+
 function Settings() {
     vendetta.storage.useProxy(store);
     const [index, setIndex] = React.useState(0);
@@ -633,7 +674,7 @@ function Settings() {
     const isSpotify = slot.preset === "spotify";
     return <ReactNative.ScrollView contentContainerStyle={{ padding: 16 }}>
         <Stack spacing={16}>
-            <TableRowGroup title="Your RPCs (tap one to edit it) · build 2026-12-22 e">
+            <TableRowGroup title="Your RPCs (tap one to edit it) · build 2026-12-22 f">
                 {Array.from({ length: SLOTS }, (_, i) => <TableRow key={i} label={`RPC ${i + 1}`} subLabel={summary(store.slots[i])}
                     trailing={i === index ? <RN.Text style={{ color: "#23a55a", fontSize: 18, fontWeight: "700" }}>✓</RN.Text> : undefined} onPress={() => setIndex(i)} />)}
             </TableRowGroup>
@@ -641,6 +682,7 @@ function Settings() {
                 <TableSwitchRow label="Show this RPC" value={slot.on} onValueChange={(v: boolean) => change(index, "on", v)} />
                 <TableRow label="Show what is being sent" subLabel="For finding out why a preset looks wrong" onPress={() => ReactNative.Alert.alert(`RPC ${index + 1}`,
                     (sent[index] ? JSON.stringify(sent[index], null, 1) : "Nothing is being sent (it is off or empty)") + (problems.length ? `\n\nProblems:\n${problems.join("\n")}` : ""))} />
+                <TableRow label="Copy what is being sent" subLabel={problems.length ? `Last problem: ${problems[problems.length - 1].slice(0, 90)}` : "Handy to send along if a preset doesn't show"} onPress={() => copyDetails(index)} />
                 <TableRow label="Apply now" subLabel="Changes apply by themselves after a moment" onPress={applyNow} />
                 <TableRow label="Clear this RPC" onPress={() => Object.entries(DEFAULTS).forEach(([key, value]) => change(index, key, value))} />
             </TableRowGroup>
@@ -664,6 +706,7 @@ function Settings() {
                     ])} />)}
             </TableRowGroup>
             {isSpotify && <TableRowGroup title="Spotify card">
+                <TableRow label="Want the genuine Spotify card?" subLabel="Connect Spotify in Discord's settings under Connections, then play music. Discord shows it itself; turn this RPC off so there aren't two." />
                 <TableSwitchRow label="Use Discord's own Spotify card (experimental)" subLabel="Off (recommended): a Listening status with the song, artist, cover, Spotify logo, progress bar and your own buttons. On: the shape of Discord's real card, which may not show from this plugin." value={!!slot.realCard} onValueChange={(v: boolean) => change(index, "realCard", v)} />
             </TableRowGroup>}
             {!isSpotify && <>
