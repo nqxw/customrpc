@@ -528,13 +528,11 @@ var customRpc = (()=>{
         ]
     };
     var EXTRA = {
-        xbox: {},
-        ps5: {},
-        ps4: {},
         // The game's icon as Discord itself has it (the icon hash of its detectable application). No small picture
         gta6: {
             image: "https://cdn.discordapp.com/app-icons/1445160676522856458/251322eb2a778edc62ecce8d791e3701.png?size=512"
         },
+        // The pictures rpc.py uses for these
         youtube: {
             image: "https://www.youtube.com/s/desktop/6e3eeab2/img/favicon_144x144.png"
         },
@@ -544,24 +542,51 @@ var customRpc = (()=>{
         netflix: {
             image: "https://assets.nflxext.com/ffe/siteui/common/icons/nficon2016.png"
         },
-        roblox: {},
-        minecraft: {},
-        fortnite: {},
-        valorant: {},
-        league: {},
-        // A real picture: the "crunchyroll" asset name rpc.py uses showed as an empty space on a phone
-        crunchyroll: {
-            image: "https://raw.githubusercontent.com/selfhst/icons/main/png/crunchyroll.png"
-        },
         quest: {
             image: "https://static.xx.fbcdn.net/rsrc.php/v3/y2/r/y69PlA_drVE.png"
-        },
-        vscode: {},
-        // Claude's mark, 512 by 512 with a clear background, so it stays sharp at every size Discord draws it
-        claude: {
-            image: "https://raw.githubusercontent.com/selfhst/icons/main/png/claude.png"
         }
     };
+    var ICONS = "https://raw.githubusercontent.com/selfhst/icons/main/png/";
+    var LOGOS = {
+        youtube: "youtube",
+        twitch: "twitch",
+        netflix: "netflix",
+        disney: "disney-plus",
+        prime: "amazon-prime-video",
+        hulu: "hulu",
+        crunchyroll: "crunchyroll",
+        plex: "plex",
+        tiktok: "tiktok",
+        appleMusic: "apple-music",
+        soundcloud: "soundcloud",
+        instagram: "instagram",
+        reddit: "reddit",
+        github: "github",
+        vscode: "visual-studio-code",
+        claude: "claude",
+        roblox: "roblox",
+        minecraft: "minecraft",
+        quest: "meta",
+        xbox: "xbox",
+        ps5: "playstation",
+        ps4: "playstation"
+    };
+    function presetPicture(app, preset) {
+        return _async_to_generator(function*() {
+            var _PRESETS_preset, _EXTRA_preset;
+            var site = (_PRESETS_preset = PRESETS[preset]) === null || _PRESETS_preset === void 0 ? void 0 : _PRESETS_preset[3];
+            var sources = [
+                (_EXTRA_preset = EXTRA[preset]) === null || _EXTRA_preset === void 0 ? void 0 : _EXTRA_preset.image,
+                LOGOS[preset] && "".concat(ICONS).concat(LOGOS[preset], ".png"),
+                site && "https://www.google.com/s2/favicons?domain=".concat(site, "&sz=256")
+            ];
+            for (var url of new Set(sources.filter(Boolean))){
+                var path = yield image(app, url);
+                if (path) return path;
+            }
+            return void 0;
+        })();
+    }
     var TYPES = [
         [
             "auto",
@@ -708,7 +733,7 @@ var customRpc = (()=>{
         episode: "",
         rawEpisode: false,
         joinEpisode: false,
-        realCard: false,
+        pictureStyle: false,
         on: true,
         preset: "none",
         type: "auto",
@@ -784,12 +809,27 @@ var customRpc = (()=>{
         tries.set(key, ((_tries_get = tries.get(key)) !== null && _tries_get !== void 0 ? _tries_get : 0) + 1);
         failed.set(key, Date.now() + 6e4);
     };
+    function fixUrl(value) {
+        var link = String(value !== null && value !== void 0 ? value : "").trim().replace(/^[<"'“‘]+|[>"'”’]+$/g, "").trim().replace(/^(https?)\s*:\s*\/\/\s*/i, (_, scheme)=>"".concat(scheme.toLowerCase(), "://"));
+        if (!link || /^(https?:\/\/|mp:|spotify:)/.test(link)) return link;
+        return /^(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d+)?\/\S*$/i.test(link) ? "https://".concat(link) : link;
+    }
+    function fixImage(value) {
+        var link = fixUrl(value);
+        var m;
+        if (m = /^https?:\/\/(?:media|images-ext-\d+)\.discordapp\.net\/(external\/[^?\s]+)/.exec(link)) return "mp:".concat(m[1]);
+        if (m = /^https?:\/\/(?:www\.|m\.|i\.)?imgur\.com\/([A-Za-z0-9]+)(\.[a-z0-9]+)?\/?(?:\?.*)?$/i.exec(link)) return "https://i.imgur.com/".concat(m[1]).concat(!m[2] ? ".png" : m[2].toLowerCase() === ".gifv" ? ".gif" : m[2]);
+        if (m = /^https?:\/\/(?:www\.)?giphy\.com\/gifs\/(?:[^/?#]*-)?([A-Za-z0-9]+)\/?(?:[?#].*)?$/i.exec(link)) return "https://media.giphy.com/media/".concat(m[1], "/giphy.gif");
+        if (m = /^https?:\/\/(?:(?:www\.|m\.|music\.)?youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])/i.exec(link)) return "https://i.ytimg.com/vi/".concat(m[1], "/hqdefault.jpg");
+        if (m = /^https?:\/\/github\.com\/([^/]+\/[^/]+)\/(?:blob|raw)\/([^?#]+)/i.exec(link)) return "https://raw.githubusercontent.com/".concat(m[1], "/").concat(m[2]);
+        if (/^https?:\/\/(?:www\.)?dropbox\.com\//i.test(link)) return link.replace(/([?&])dl=0\b/, "$1raw=1");
+        return link;
+    }
+    var isPage = (link)=>/^https?:\/\/(?:www\.)?(?:imgur\.com\/(?:a|gallery|t)\/|tenor\.com\/(?:[a-z-]+\/)?view\/|pinterest\.[a-z.]+\/pin\/|pin\.it\/|google\.[a-z.]+\/(?:search|url|imgres)|drive\.google\.com\/|instagram\.com\/(?:p|reel)\/|photos\.app\.goo\.gl\/)/i.test(link);
     function image(appId, link) {
         return _async_to_generator(function*() {
             if (!/^https?:\/\//.test(link)) return link || void 0;
-            var imgur = /^https?:\/\/(?:www\.)?imgur\.com\/([A-Za-z0-9]+)(\.[a-z0-9]+)?\/?$/i.exec(link);
-            var _imgur_;
-            var url = imgur ? "https://i.imgur.com/".concat(imgur[1]).concat((_imgur_ = imgur[2]) !== null && _imgur_ !== void 0 ? _imgur_ : ".png") : link;
+            var url = link;
             var attachment = /^https?:\/\/(?:cdn\.discordapp\.com|media\.discordapp\.net)\/attachments\/(\d+)\/(\d+)\/([^?\s]+)/.exec(url);
             if (attachment) return "mp:attachments/".concat(attachment[1], "/").concat(attachment[2], "/").concat(attachment[3]);
             var _failed_get;
@@ -945,16 +985,32 @@ var customRpc = (()=>{
             end
         };
     }
+    var IMAGE_LIMIT = 2048;
+    var web = (url)=>/^https?:\/\/[^\s/]+\.[^\s/]+/.test(url) ? url : "";
+    var ownButtons = (slot)=>[
+            1,
+            2
+        ].map((n)=>{
+            var _slot_;
+            return [
+                cut(String((_slot_ = slot["button".concat(n, "Text")]) !== null && _slot_ !== void 0 ? _slot_ : "").trim(), 32),
+                cut(fixUrl(slot["button".concat(n, "Url")]), 512)
+            ];
+        }).filter((param)=>{
+            var [t, url] = param;
+            return t && web(url);
+        });
     function spotify(slot, index) {
         return _async_to_generator(function*() {
             var _text_match, _bunny_metro_findByStoreName_getCurrentUser, _bunny_metro_findByStoreName;
             var text = (key)=>{
                 var _slot_key;
-                return cut(String((_slot_key = slot[key]) !== null && _slot_key !== void 0 ? _slot_key : "").trim(), key.endsWith("Url") || key === "track" || key === "largeImage" ? 512 : key.endsWith("Text") && key.startsWith("button") ? 32 : 128);
+                return cut(String((_slot_key = slot[key]) !== null && _slot_key !== void 0 ? _slot_key : "").trim(), key === "track" ? 512 : 128);
             };
             var track = (_text_match = text("track").match(/track[/:]([A-Za-z0-9]{22})/)) === null || _text_match === void 0 ? void 0 : _text_match[1];
             var info = track ? yield trackInfo(track) : {};
-            var own = text("largeImage");
+            var _slot_largeImage;
+            var own = fixImage(cut(String((_slot_largeImage = slot.largeImage) !== null && _slot_largeImage !== void 0 ? _slot_largeImage : "").trim(), IMAGE_LIMIT));
             var ownCover = spotifyCover(own);
             var _info_cover;
             var coverHash = ownCover !== null && ownCover !== void 0 ? ownCover : own ? void 0 : (_info_cover = info.cover) !== null && _info_cover !== void 0 ? _info_cover : DEFAULT_COVER;
@@ -975,46 +1031,49 @@ var customRpc = (()=>{
             };
             var userId = (_bunny_metro_findByStoreName = bunny.metro.findByStoreName("UserStore")) === null || _bunny_metro_findByStoreName === void 0 ? void 0 : (_bunny_metro_findByStoreName_getCurrentUser = _bunny_metro_findByStoreName.getCurrentUser()) === null || _bunny_metro_findByStoreName_getCurrentUser === void 0 ? void 0 : _bunny_metro_findByStoreName_getCurrentUser.id;
             var title = pad(text("details") || info.title || "Spotify");
-            if (slot.realCard && !renamed(slot)) {
+            var buttons = ownButtons(slot);
+            var links = buttons.length ? {
+                buttons: buttons.map((param)=>{
+                    var [t] = param;
+                    return t;
+                }),
+                metadata: {
+                    button_urls: buttons.map((param)=>{
+                        var [, url] = param;
+                        return url;
+                    })
+                }
+            } : {};
+            if (!slot.pictureStyle && !renamed(slot)) {
                 var _bunny_metro_findByStoreName_getSessionId, _bunny_metro_findByStoreName1;
                 if (!userId) return null;
                 var cover2 = ownCover ? "spotify:".concat(ownCover) : own ? yield image(ASSET_APP, own) : "spotify:".concat(coverHash);
-                return {
+                var _pad;
+                return _object_spread({
                     name: "Spotify",
                     type: 2,
+                    // No id and no application, so Discord treats it as Spotify
+                    flags: 48,
                     party: {
                         id: "spotify:".concat(userId)
                     },
                     session_id: (_bunny_metro_findByStoreName1 = bunny.metro.findByStoreName("AuthenticationStore")) === null || _bunny_metro_findByStoreName1 === void 0 ? void 0 : (_bunny_metro_findByStoreName_getSessionId = _bunny_metro_findByStoreName1.getSessionId) === null || _bunny_metro_findByStoreName_getSessionId === void 0 ? void 0 : _bunny_metro_findByStoreName_getSessionId.call(_bunny_metro_findByStoreName1),
                     sync_id: track,
-                    metadata: track ? {
-                        type: "track"
-                    } : void 0,
-                    flags: 48,
+                    created_at: anchor,
                     details: title,
-                    state: pad(text("state")),
+                    state: (_pad = pad(text("state"))) !== null && _pad !== void 0 ? _pad : "Listening",
                     timestamps,
                     assets: {
-                        large_image: cover2 || void 0,
+                        large_image: cover2 || "spotify:".concat(DEFAULT_COVER),
                         large_text: text("largeText") || void 0
                     }
-                };
+                }, links);
             }
             var [logo, cover] = yield Promise.all([
                 image(ASSET_APP, SPOTIFY_ICON),
                 coverHash ? image(ASSET_APP, "https://i.scdn.co/image/".concat(coverHash)) : own ? image(ASSET_APP, own) : void 0
             ]);
-            var buttons = [
-                1,
-                2
-            ].map((n)=>[
-                    text("button".concat(n, "Text")).slice(0, 32),
-                    text("button".concat(n, "Url"))
-                ]).filter((param)=>{
-                var [t, url] = param;
-                return t && /^https?:\/\/[^\s/]+\.[^\s/]+/i.test(url);
-            });
-            return {
+            return _object_spread({
                 name: text("name") || "Spotify",
                 application_id: ASSET_APP,
                 type: 2,
@@ -1028,18 +1087,8 @@ var customRpc = (()=>{
                     large_text: text("largeText") || "Spotify",
                     small_image: cover ? logo : void 0,
                     small_text: cover ? "Spotify" : void 0
-                },
-                buttons: buttons.length ? buttons.map((param)=>{
-                    var [t] = param;
-                    return t;
-                }) : void 0,
-                metadata: buttons.length ? {
-                    button_urls: buttons.map((param)=>{
-                        var [, url] = param;
-                        return url;
-                    })
-                } : void 0
-            };
+                }
+            }, links);
         })();
     }
     var cut = (value, length)=>{
@@ -1051,9 +1100,9 @@ var customRpc = (()=>{
         var _m_;
         var v = raw.trim();
         if (!v) return "";
-        if (/season/i.test(v) && /episode/i.test(v)) return cut(v, 128);
+        if (/season/i.test(v) && /episode/i.test(v)) return v;
         var num = (d)=>d.replace(/^0+(?=\d)/, "");
-        var named = (base, title)=>cut((title === null || title === void 0 ? void 0 : title.trim()) ? "".concat(base, " — ").concat(title.trim()) : base, 128);
+        var named = (base, title)=>(title === null || title === void 0 ? void 0 : title.trim()) ? "".concat(base, " — ").concat(title.trim()) : base;
         var tail = "(?:\\s*[-\u2013\u2014:]\\s*(.*))?$";
         var sep = "[\\s._-]*";
         var _exec;
@@ -1063,18 +1112,41 @@ var customRpc = (()=>{
         if (m) return named("Episode ".concat(num(m[1])), m[2]);
         m = new RegExp("^s(?:eason)?\\s*(\\d+)".concat(tail), "i").exec(v);
         var _m__trim;
-        return m && !/^\d+$/.test((_m__trim = (_m_ = m[2]) === null || _m_ === void 0 ? void 0 : _m_.trim()) !== null && _m__trim !== void 0 ? _m__trim : "") ? named("Season ".concat(num(m[1])), m[2]) : cut(v, 128);
+        return m && !/^\d+$/.test((_m__trim = (_m_ = m[2]) === null || _m_ === void 0 ? void 0 : _m_.trim()) !== null && _m__trim !== void 0 ? _m__trim : "") ? named("Season ".concat(num(m[1])), m[2]) : v;
+    }
+    var PART = 128;
+    var PART_TIME = 15e3;
+    var turns = [];
+    var paging = /* @__PURE__ */ new Set();
+    function splitLine(line) {
+        var out = [];
+        var rest = line;
+        while(rest.length > PART){
+            var space = rest.lastIndexOf(" ", PART);
+            var head = cut(rest, space >= PART / 2 ? space : PART);
+            out.push(head.trimEnd());
+            rest = rest.slice(head.length).trimStart();
+        }
+        if (rest) out.push(rest);
+        return out;
+    }
+    function turn(line, index) {
+        if (line.length <= PART) return line;
+        var list = splitLine(line);
+        paging.add(index);
+        var _turns_index;
+        return list[Math.floor(Math.max(0, Date.now() - ((_turns_index = turns[index]) !== null && _turns_index !== void 0 ? _turns_index : starts[index])) / PART_TIME) % list.length];
     }
     function episodeLine(slot) {
         if (slot.preset !== "crunchyroll") return "";
         var _slot_episode;
-        var typed = cut(String((_slot_episode = slot.episode) !== null && _slot_episode !== void 0 ? _slot_episode : "").trim(), 128);
+        var typed = String((_slot_episode = slot.episode) !== null && _slot_episode !== void 0 ? _slot_episode : "").trim();
         return slot.rawEpisode ? typed : crEpisode(typed);
     }
     function episodeLines(state, largeText, episode, join, hasPicture) {
         var joined = !!state && !!episode && (join || !hasPicture || !!largeText);
         return {
-            state: joined ? cut("".concat(episode, " \xb7 ").concat(state), 128) : state || episode,
+            state: joined ? "".concat(episode, " \xb7 ").concat(state) : state || episode,
             largeText: largeText || episode
         };
     }
@@ -1086,7 +1158,10 @@ var customRpc = (()=>{
             return cut(String((_slot_key = slot[key]) !== null && _slot_key !== void 0 ? _slot_key : "").trim(), 128);
         };
         var lines = episodeLines(field("state"), field("largeText"), episode, !!slot.joinEpisode, true);
-        return lines.largeText === lines.state ? "Shows as: ".concat(lines.state) : "Status line: ".concat(lines.state, "\nPicture text: ").concat(lines.largeText);
+        var count = Math.max(splitLine(lines.state).length, splitLine(lines.largeText).length);
+        var short = (line)=>line.length > 300 ? "".concat(cut(line, 300), "…") : line;
+        var shown = lines.largeText === lines.state ? "Shows as: ".concat(short(lines.state)) : "Status line: ".concat(short(lines.state), "\nPicture text: ").concat(short(lines.largeText));
+        return count > 1 ? "".concat(shown, "\nShown in ").concat(count, " parts, changing every ").concat(PART_TIME / 1e3, " seconds") : shown;
     }
     var typedAppId = (value)=>/^\d{5,24}$/.test(value) ? value : "";
     function renamed(slot) {
@@ -1098,7 +1173,7 @@ var customRpc = (()=>{
     }
     function nameInfo(slot) {
         if (!renamed(slot)) return void 0;
-        if (slot.preset === "spotify") return !slot.realCard ? void 0 : "Discord's own Spotify card always says Spotify, so with your name it is sent as a plain status with the logo and cover as pictures";
+        if (slot.preset === "spotify") return slot.pictureStyle ? void 0 : "Discord's Spotify card always says Spotify, so with your name it is sent in the picture style (no Spotify icon at the top)";
         var _PRESETS_slot_preset;
         var [label, , presetApp] = (_PRESETS_slot_preset = PRESETS[slot.preset]) !== null && _PRESETS_slot_preset !== void 0 ? _PRESETS_slot_preset : PRESETS.none;
         var _slot_appId;
@@ -1107,6 +1182,7 @@ var customRpc = (()=>{
     }
     function build(slot, index) {
         return _async_to_generator(function*() {
+            paging.delete(index);
             if (!slot.on) return null;
             if (slot.preset === "spotify") return spotify(slot, index);
             var LIMITS = {
@@ -1121,36 +1197,24 @@ var customRpc = (()=>{
                 var _slot_key, _LIMITS_key;
                 return cut(String((_slot_key = slot[key]) !== null && _slot_key !== void 0 ? _slot_key : "").trim(), (_LIMITS_key = LIMITS[key]) !== null && _LIMITS_key !== void 0 ? _LIMITS_key : 128);
             };
-            var web = (url)=>/^https?:\/\/[^\s/]+\.[^\s/]+/i.test(url) ? url : "";
             var _PRESETS_slot_preset;
-            var [label, presetType, presetApp, site, presetDevice] = (_PRESETS_slot_preset = PRESETS[slot.preset]) !== null && _PRESETS_slot_preset !== void 0 ? _PRESETS_slot_preset : PRESETS.none;
+            var [label, presetType, presetApp, , presetDevice] = (_PRESETS_slot_preset = PRESETS[slot.preset]) !== null && _PRESETS_slot_preset !== void 0 ? _PRESETS_slot_preset : PRESETS.none;
             var name = text("name") || (slot.preset !== "none" ? label : "");
             if (!name) return null;
             var appId = typedAppId(text("appId")) || (presetApp && renamed(slot) ? ASSET_APP : presetApp) || "0";
             var assetApp = appId !== "0" ? appId : ASSET_APP;
-            var extra = EXTRA[slot.preset];
-            var _extra_image;
-            var icon = (_extra_image = extra === null || extra === void 0 ? void 0 : extra.image) !== null && _extra_image !== void 0 ? _extra_image : site ? "https://www.google.com/s2/favicons?domain=".concat(site, "&sz=256") : "";
-            var own = text("largeImage");
+            var _slot_largeImage;
+            var own = fixImage(cut(String((_slot_largeImage = slot.largeImage) !== null && _slot_largeImage !== void 0 ? _slot_largeImage : "").trim(), IMAGE_LIMIT));
+            var _slot_smallImage;
             var [large, small] = yield Promise.all([
-                own || !(extra === null || extra === void 0 ? void 0 : extra.asset) ? image(assetApp, own || icon) : extra.asset,
-                image(assetApp, text("smallImage") || (extra === null || extra === void 0 ? void 0 : extra.small) || "")
+                own ? image(assetApp, own) : presetPicture(assetApp, slot.preset),
+                image(assetApp, fixImage(cut(String((_slot_smallImage = slot.smallImage) !== null && _slot_smallImage !== void 0 ? _slot_smallImage : "").trim(), IMAGE_LIMIT)))
             ]);
             var type = slot.type === "auto" ? presetType : Number(slot.type);
             var episode = episodeLine(slot);
             var lines = episodeLines(text("state"), text("largeText"), episode, !!slot.joinEpisode, !!large);
             var platform = presetDevice || void 0;
-            var mine = [
-                1,
-                2
-            ].map((n)=>[
-                    text("button".concat(n, "Text")),
-                    text("button".concat(n, "Url"))
-                ]).filter((param)=>{
-                var [t, url] = param;
-                return t && web(url);
-            });
-            var buttons = mine;
+            var buttons = ownButtons(slot);
             return {
                 name,
                 // A device status with no application (VRChat, Meta Quest) is just the name and the device, with no ID at all
@@ -1160,18 +1224,18 @@ var customRpc = (()=>{
                 ].some((v)=>typeof v === "string" && v.startsWith("mp:")) ? ASSET_APP : platform ? void 0 : appId,
                 type,
                 // A Streaming status with no link is drawn as plain "Playing", so one is filled in, as rpc.py does
-                url: type === 1 ? web(text("streamUrl")) || (slot.preset === "youtube" ? "https://www.youtube.com/watch?v=dQw4w9WgXcQ" : "https://twitch.tv/directory") : void 0,
+                url: type === 1 ? web(fixUrl(text("streamUrl"))) || (slot.preset === "youtube" ? "https://www.youtube.com/watch?v=dQw4w9WgXcQ" : "https://twitch.tv/directory") : void 0,
                 // "Instance" means a match that will end, which a console or headset status isn't
                 flags: platform ? void 0 : 1,
                 platform,
                 details: pad(text("details")),
-                state: pad(lines.state),
+                state: pad(turn(lines.state, index)),
                 timestamps: times(slot, index),
                 assets: {
                     large_image: large,
-                    large_text: large ? lines.largeText || (slot.preset === "gta6" ? "Grand Theft Auto VI" : void 0) : void 0,
+                    large_text: large ? turn(lines.largeText, index) || (slot.preset === "gta6" ? "Grand Theft Auto VI" : void 0) : void 0,
                     small_image: small,
-                    small_text: small ? text("smallText") || (extra === null || extra === void 0 ? void 0 : extra.smallText) || void 0 : void 0
+                    small_text: small ? text("smallText") || void 0 : void 0
                 },
                 buttons: buttons.length ? buttons.map((param)=>{
                     var [t] = param;
@@ -1215,6 +1279,7 @@ var customRpc = (()=>{
                         live.add(i);
                         send(i, activity);
                     } else if (live.delete(i)) send(i, {});
+                    watchers.forEach((tell)=>tell());
                     return activity;
                 })));
             if (!running || current !== generation) return;
@@ -1224,38 +1289,46 @@ var customRpc = (()=>{
             }).filter(Boolean);
             var _tries_get;
             for (var [key, at] of failed)if (at > Date.now() && ((_tries_get = tries.get(key)) !== null && _tries_get !== void 0 ? _tries_get : 0) < RETRIES) ends.push(at);
+            for (var i of paging){
+                var _turns_i;
+                var from = (_turns_i = turns[i]) !== null && _turns_i !== void 0 ? _turns_i : starts[i];
+                ends.push(from + (Math.floor((Date.now() - from) / PART_TIME) + 1) * PART_TIME);
+            }
             if (ends.length) loop = setTimeout(update, Math.min(6 * 36e5, Math.max(1e3, Math.min(...ends) - Date.now() + 500)));
         })();
     }
-    var PRESET_RESET = [
+    var PRESET_OWN = [
         "episode",
         "rawEpisode",
         "joinEpisode",
-        "start",
-        "end",
-        "name",
-        "type",
-        "appId",
-        "largeImage",
-        "largeText",
-        "smallImage",
-        "smallText",
-        "streamUrl",
-        "button1Text",
-        "button1Url",
-        "button2Text",
-        "button2Url",
         "track",
         "length"
     ];
+    var PRESET_LEFTOVERS = [
+        ...PRESET_OWN,
+        "name",
+        "type",
+        "appId",
+        "start",
+        "end"
+    ];
+    var watchers = /* @__PURE__ */ new Set();
+    var forgetFailures = ()=>{
+        failed.clear();
+        tries.clear();
+    };
     function applyNow() {
+        forgetFailures();
         clearTimeout(timer);
         if (running) update().catch((e)=>vendetta.logger.error("CustomRPC failed", e));
     }
     function change(index, key, value) {
-        if (key === "preset" && store.slots[index].preset !== value) PRESET_RESET.forEach((k)=>store.slots[index][k] = DEFAULTS[k]);
+        var before = store.slots[index].preset;
+        if (key === "preset" && before !== value) (before === "none" ? PRESET_OWN : PRESET_LEFTOVERS).forEach((k)=>store.slots[index][k] = DEFAULTS[k]);
+        if (/Image$|^track$/.test(key)) forgetFailures();
         store.slots[index][key] = value !== null && value !== void 0 ? value : DEFAULTS[key];
         if (key === "preset" || key === "track" || key === "on" || key === "start" || key === "end") starts[index] = Date.now();
+        if (key === "episode" || key === "state" || key === "preset") turns[index] = Date.now();
         if (!running) return;
         clearTimeout(timer);
         timer = setTimeout(update, 1500);
@@ -1290,14 +1363,25 @@ var customRpc = (()=>{
         if (!value) return "";
         if (key === "track") return /track[/:][A-Za-z0-9]{22}/.test(value) ? "" : "Not used: paste the full track link, like https://open.spotify.com/track/\u2026 (short spotify.link addresses don't work)";
         if (key === "appId") return /^\d{5,24}$/.test(value) ? "" : "Not used: an application ID is only digits";
-        if (/Url$|^streamUrl$/.test(key)) return /^https?:\/\/[^\s/]+\.[^\s/]+/i.test(value) ? "" : "Not used: the link must start with https://";
-        if (/Image$/.test(key)) return /^(https?:\/\/|mp:|spotify:|[\w-]+$)/.test(value) ? "" : "Not used: use a link that starts with https://";
+        if (/Url$/.test(key)) {
+            var url = web(fixUrl(value));
+            if (!url) return "Not used: that isn't a link. Write it like https://example.com";
+            if (key === "streamUrl" && !/^https?:\/\/(?:www\.|m\.)?(?:twitch\.tv|youtube\.com|youtu\.be)\//i.test(url)) return "Discord only shows Streaming for a Twitch or YouTube link";
+            return value.length > 512 ? "Only the first 512 characters are sent" : "";
+        }
+        if (/Image$/.test(key)) {
+            var link = fixImage(value);
+            if (!/^(https?:\/\/|mp:|spotify:|[\w-]+$)/.test(link)) return "Not used: paste the picture's link, starting with https://";
+            if (value.length > IMAGE_LIMIT) return "Only the first ".concat(IMAGE_LIMIT, " characters are sent");
+            if (isPage(link)) return "This is a web page, not a picture, so it may not show. Open the picture and copy the link to the image itself";
+            return tries.has(link) && !cache.has(link) ? "Discord couldn't load this picture, so it may draw the preset's own icon. Use a direct link to a .png, .jpg or .gif, then tap Apply now" : "";
+        }
         if (key === "start" || key === "end") {
             var m = moment(value);
             if (!m) return /^(clear|none|off|-|reset)$/i.test(value) ? "" : "Not used: write it like 00:03:25, 1:30, 5m, 2h or 2026-12-15 20:00";
             return key === "end" && "seconds" in m && m.seconds === 0 ? "Not used: an end of 0 is already over" : "";
         }
-        var limit = /^button\dText$/.test(key) ? 32 : /Url$|^track$|Image$/.test(key) ? 512 : key === "appId" ? 24 : 128;
+        var limit = /^button\dText$/.test(key) ? 32 : key === "track" ? 512 : 128;
         if (value.length > limit && !/^(start|end)$/.test(key)) return "Only the first ".concat(limit, " characters are sent");
         if (key === "length") {
             var m1 = moment(value);
@@ -1332,6 +1416,111 @@ var customRpc = (()=>{
         change(index, "preset", PRESETS[preset] ? preset : "none");
         for(var key in DEFAULTS)if (key !== "on" && key !== "preset") change(index, key, key in rest ? rest[key] : DEFAULTS[key]);
         change(index, "on", true);
+    }
+    var LINES = [
+        [
+            [
+                "youtube"
+            ],
+            "Video title",
+            "Channel"
+        ],
+        [
+            [
+                "youtubeMusic",
+                "appleMusic",
+                "soundcloud"
+            ],
+            "Song title",
+            "Artist"
+        ],
+        [
+            [
+                "twitch",
+                "kick"
+            ],
+            "Stream title",
+            "Game or category"
+        ],
+        [
+            [
+                "netflix",
+                "disney",
+                "prime",
+                "hulu",
+                "plex"
+            ],
+            "Show or movie",
+            "Episode or scene"
+        ],
+        [
+            [
+                "crunchyroll"
+            ],
+            "Anime title",
+            "Episode name or note"
+        ],
+        [
+            [
+                "tiktok",
+                "instagram",
+                "reddit"
+            ],
+            "What you're viewing",
+            "Account or community"
+        ],
+        [
+            [
+                "github",
+                "vscode",
+                "claude"
+            ],
+            "What you're working on",
+            "Project or file"
+        ],
+        [
+            [
+                "roblox",
+                "minecraft",
+                "fortnite",
+                "valorant",
+                "league",
+                "vrchat",
+                "quest",
+                "xbox",
+                "ps5",
+                "ps4",
+                "gta6"
+            ],
+            "What you're doing (game, mode or map)",
+            "Party or status"
+        ]
+    ];
+    function fieldLabel(slot, key, label) {
+        var lines = LINES.find((param)=>{
+            var [presets] = param;
+            return presets.includes(slot.preset);
+        });
+        return lines && slot.preset !== "spotify" && key === "details" ? "Details: ".concat(lines[1].toLowerCase()) : lines && slot.preset !== "spotify" && key === "state" ? "State: ".concat(lines[2].toLowerCase()) : label;
+    }
+    function needs(slot, key) {
+        var _PRESETS_slot_preset;
+        var has = (k)=>{
+            var _slot_k;
+            return !!String((_slot_k = slot[k]) !== null && _slot_k !== void 0 ? _slot_k : "").trim();
+        };
+        if (key === "name" && slot.preset === "none" && !has("name") && FIELDS.some((param)=>{
+            var [k] = param;
+            return has(k);
+        })) return "Fill in a name (or choose a preset), or nothing is shown";
+        var button = /^button(\d)(Text|Url)$/.exec(key);
+        if (button) {
+            var other = "button".concat(button[1]).concat(button[2] === "Text" ? "Url" : "Text");
+            if (has(key) && !has(other)) return "A button needs both: fill in the ".concat(button[2] === "Text" ? "link" : "text", " too");
+        }
+        if (key === "smallText" && has(key) && !has("smallImage") && slot.preset !== "spotify") return "Only shows together with a small image";
+        if (key === "streamUrl" && has(key) && slot.type !== "1" && !(slot.type === "auto" && ((_PRESETS_slot_preset = PRESETS[slot.preset]) === null || _PRESETS_slot_preset === void 0 ? void 0 : _PRESETS_slot_preset[1]) === 1)) return "Only used when the activity type is Streaming";
+        return "";
     }
     function summary(slot) {
         var _PRESETS_slot_preset;
@@ -1415,10 +1604,17 @@ var customRpc = (()=>{
     function Settings() {
         vendetta.storage.useProxy(store);
         var [index, setIndex] = React.useState(0);
+        var [, setAnswered] = React.useState(0);
+        React.useEffect(()=>{
+            var tell = ()=>setAnswered((n)=>n + 1);
+            watchers.add(tell);
+            return ()=>{
+                watchers.delete(tell);
+            };
+        }, []);
         var _store_slots_index;
         var slot = (_store_slots_index = store.slots[index]) !== null && _store_slots_index !== void 0 ? _store_slots_index : store.slots[index] = _object_spread({}, DEFAULTS);
         var isSpotify = slot.preset === "spotify";
-        var _slot_episode;
         return /* @__PURE__ */ React.createElement(ReactNative.ScrollView, {
             contentContainerStyle: {
                 padding: 16
@@ -1426,7 +1622,7 @@ var customRpc = (()=>{
         }, /* @__PURE__ */ React.createElement(Stack, {
             spacing: 16
         }, /* @__PURE__ */ React.createElement(TableRowGroup, {
-            title: "Your RPCs (tap one to edit it) \xB7 build 2026-12-22 f"
+            title: "Your RPCs (tap one to edit it) \xB7 build 2026-12-23 b"
         }, Array.from({
             length: SLOTS
         }, (_, i)=>/* @__PURE__ */ React.createElement(TableRow, {
@@ -1483,8 +1679,7 @@ var customRpc = (()=>{
             name: "episode",
             label: "Episode or season (S2E5 - Title, 2x5, Ep 5, S3, or any text)",
             value: slot.episode,
-            info: episodePreview(slot),
-            note: String((_slot_episode = slot.episode) !== null && _slot_episode !== void 0 ? _slot_episode : "").trim().length > 128 ? "Only the first 128 characters are sent" : void 0
+            info: episodePreview(slot)
         }), /* @__PURE__ */ React.createElement(TableRowGroup, {
             title: "Episode style"
         }, /* @__PURE__ */ React.createElement(TableSwitchRow, {
@@ -1524,14 +1719,14 @@ var customRpc = (()=>{
                     ])
             }))), isSpotify && /* @__PURE__ */ React.createElement(TableRowGroup, {
             title: "Spotify card"
-        }, /* @__PURE__ */ React.createElement(TableRow, {
-            label: "Want the genuine Spotify card?",
-            subLabel: "Connect Spotify in Discord's settings under Connections, then play music. Discord shows it itself; turn this RPC off so there aren't two."
-        }), /* @__PURE__ */ React.createElement(TableSwitchRow, {
-            label: "Use Discord's own Spotify card (experimental)",
-            subLabel: "Off (recommended): a Listening status with the song, artist, cover, Spotify logo, progress bar and your own buttons. On: the shape of Discord's real card, which may not show from this plugin.",
-            value: !!slot.realCard,
-            onValueChange: (v)=>change(index, "realCard", v)
+        }, /* @__PURE__ */ React.createElement(TableSwitchRow, {
+            label: "Picture style instead",
+            subLabel: "Off: the full Spotify shape, which Discord draws with its own Spotify icon. Turn on only if nothing shows: a plain Listening status with the cover and a small logo.",
+            value: !!slot.pictureStyle,
+            onValueChange: (v)=>change(index, "pictureStyle", v)
+        }), /* @__PURE__ */ React.createElement(TableRow, {
+            label: "Playing real music?",
+            subLabel: "Connect Spotify in Discord's settings under Connections and turn this RPC off; Discord then shows your song itself."
         })), !isSpotify && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Choice, {
             key: "type".concat(index),
             title: "Activity type",
@@ -1546,15 +1741,15 @@ var customRpc = (()=>{
             onValueChange: (v)=>change(index, "showElapsed", v)
         }))), (isSpotify ? SPOTIFY_FIELDS : FIELDS).map((param)=>{
             var [key, label] = param;
-            var _slot_key, _slot_key1;
+            var _slot_key;
             return /* @__PURE__ */ React.createElement(Field, {
                 key: "".concat(index).concat(isSpotify).concat(key),
                 index,
                 name: key,
-                label,
+                label: fieldLabel(slot, key, label),
                 value: slot[key],
                 info: key === "name" ? nameInfo(slot) : void 0,
-                note: hint(key, String((_slot_key = slot[key]) !== null && _slot_key !== void 0 ? _slot_key : "").trim()) || (isSpotify && key.startsWith("button") && slot.realCard && !renamed(slot) && String((_slot_key1 = slot[key]) !== null && _slot_key1 !== void 0 ? _slot_key1 : "").trim() ? "Not used on Discord's own Spotify card, which brings its own Play button. Turn off \"Use Discord's own Spotify card\" to use your buttons" : void 0)
+                note: hint(key, String((_slot_key = slot[key]) !== null && _slot_key !== void 0 ? _slot_key : "").trim()) || needs(slot, key)
             });
         })));
     }
